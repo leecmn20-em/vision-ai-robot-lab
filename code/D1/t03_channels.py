@@ -13,5 +13,5 @@ img[1, 1] = (255, 255, 255)  # 흰색
 print("shape:", img.shape)  # (세로, 가로, 채널)
 
 # TODO(빈칸): 빨강 채널만 꺼낸다. OpenCV는 B, G, R 순서로 담는다.
-red = img[:, :, ____]
+red = img[:, :, 2]
 print(red)

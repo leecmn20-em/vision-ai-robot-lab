@@ -12,7 +12,7 @@ import numpy as np
 depth = np.array([[100.0, 255.0, 412.3, 520.8]], dtype=np.float32)
 Path("captures").mkdir(exist_ok=True)
 # TODO(빈칸): 8비트 정수형으로 바꿔 저장한다. numpy의 8비트 정수형 이름은 np.uint8이다.
-cv2.imwrite("captures/t07.png", depth.astype(____))
+cv2.imwrite("captures/t07.png", depth.astype(np.uint8))
 back = cv2.imread("captures/t07.png", cv2.IMREAD_UNCHANGED)
 print("저장 전:", depth)
 

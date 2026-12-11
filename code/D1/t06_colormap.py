@@ -18,7 +18,7 @@ view = cv2.applyColorMap(gray, cv2.COLORMAP_JET)
 print("NaN 자리 색 (칠하기 전):", view[0, 2])
 
 # TODO(빈칸): 빈 픽셀을 검정(0, 0, 0)으로 칠한다. valid는 잰 픽셀이 True다. ~valid는 valid의 True와 False를 뒤집는다.
-view[____] = 0
+view[~valid] = 0
 print("NaN 자리 색 (칠한 뒤):", view[0, 2])
 
 cv2.imshow("colormap", cv2.resize(view, (300, 200), interpolation=cv2.INTER_NEAREST))
