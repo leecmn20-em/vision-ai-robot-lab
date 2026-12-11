@@ -62,7 +62,7 @@ def parse_options(args):
 def read_exposure(camera):
     """지금 3D 노출 시간 목록(ms) 리스트를 읽는다. 못 읽으면 None. t19_exposure_read.py와 같은 방법이다."""
     # TODO(빈칸 2): 3D 노출 시간 목록의 파라미터 이름. t19_exposure_read.py와 같다.
-    error, sequence = camera.current_user_set().get_float_array_value(____)
+    error, sequence = camera.current_user_set().get_float_array_value(Scanning3DExposureSequence.name)
     if not error.is_ok():
         show_error(error)
         return None
@@ -147,7 +147,7 @@ def main() -> None:
     if len(sys.argv) < 3:
         raise SystemExit("장 수와 폴더 이름을 적어 주세요. 예: python 5_capture_series.py 5 exp_a")
     # TODO(빈칸 1): 첫 번째 인자(장 수)를 정수로 바꾼다.
-    count = ____
+    count = int(sys.argv[1])
     save_dir = Path("captures") / sys.argv[2]
     options = parse_options(sys.argv[3:])
     save_dir.mkdir(parents=True, exist_ok=True)

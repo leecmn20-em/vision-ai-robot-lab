@@ -33,10 +33,10 @@ if len(files) < 2:
 frames = [cv2.imread(str(f), cv2.IMREAD_UNCHANGED) for f in files]
 
 # TODO(빈칸 1): 여러 장을 한 배열로 쌓는다.
-stack = ____
+stack = np.stack(frames)
 stack[stack <= 0] = np.nan  # 0 이하도 빈 픽셀로 본다
 # TODO(빈칸 2): 픽셀마다 장 방향으로 NaN을 빼고 표준편차를 구한다.
-jitter = ____
+jitter = np.nanstd(stack, axis=0)
 missing = np.isnan(stack).mean(axis=0)  # 픽셀마다 빈 픽셀이었던 장의 비율
 always = missing == 0  # 모든 장에서 잰 픽셀
 

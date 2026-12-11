@@ -15,7 +15,7 @@ h, w = depth.shape
 
 # TODO(빈칸): 픽셀마다 가로 번호 u와 세로 번호 v를 담은 배열 두 개를 depth와 같은 모양으로 만든다.
 # np.meshgrid에 가로 번호 목록 np.arange(w)와 세로 번호 목록 np.arange(h)를 넣는다. 넣는 순서는 문서에서 찾는다.
-u, v = ____
+u, v = np.meshgrid(np.arange(w),np.arange(h))
 print("u:")
 print(u)
 print("v:")

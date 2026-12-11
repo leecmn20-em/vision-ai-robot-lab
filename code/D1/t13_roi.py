@@ -14,4 +14,4 @@ print("mean:", np.mean(roi))  # NaN이 하나라도 있으면 nan
 print("nanmean:", np.nanmean(roi))  # NaN은 빼지만 튄 값에 끌려간다
 
 # TODO(빈칸): NaN을 빼고 가운데 값(중앙값, median)을 구한다. 위 줄 np.nanmean처럼 NaN을 빼는 np.nan 함수를 쓴다.
-print("nanmedian:", ____)
+print("nanmedian:", np.nanmedian(roi))

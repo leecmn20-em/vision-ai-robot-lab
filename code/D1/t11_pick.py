@@ -13,7 +13,7 @@ u, v = 4, 1  # 가로 4, 세로 1인 점. OpenCV 클릭은 (u, v) 순서로 준�
 
 def depth_at(depth, u, v):  # 클릭한 점 (u, v)의 depth를 돌려준다
     # TODO(빈칸): 점의 depth를 꺼내는 식을 쓴다. 배열은 [세로, 가로] 순서다.
-    return ____
+    return depth[v,u]
 
 
 z = depth_at(depth, u, v)

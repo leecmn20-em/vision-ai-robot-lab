@@ -12,6 +12,6 @@ stack = np.array([
 ], dtype=np.float32)  # 3장, 2×2 픽셀
 
 # TODO(빈칸): 장 번호 축(0)은 남기고, 세로·가로 두 축으로 평균을 낸다. 축 두 개는 괄호로 묶어 (a, b) 꼴로 쓴다.
-ratio = np.isnan(stack).mean(axis=____)
+ratio = np.isnan(stack).mean(axis=(1,2))
 for i, r in enumerate(ratio):
     print(f"{i}번 장: 빈 픽셀 {r:.0%}")

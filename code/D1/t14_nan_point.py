@@ -12,7 +12,7 @@ depth = np.array([[412.0, np.nan],
 def read_z(u, v):
     z = depth[v, u]
     # TODO(빈칸): 빈 픽셀(NaN이거나 0 이하)이면 None을 돌려준다.
-    if ____:
+    if np.isnan(z) or z<=0:
         return None
     return float(z)
 

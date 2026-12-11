@@ -10,6 +10,6 @@ if len(sys.argv) < 2:
     raise SystemExit("장 수를 적어 주세요. 예: python t15_argv.py 5")
 
 # TODO(빈칸): 첫 번째 인자(글자)를 정수로 바꾼다.
-count = ____
+count = int(sys.argv[1])
 for i in range(count):
     print(f"depth_{i:03d}.tiff")

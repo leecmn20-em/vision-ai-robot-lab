@@ -103,9 +103,9 @@ def to_xyz(depth, k):
     """depth map (H, W)를 점 배열 (H, W, 3)으로 바꾼다. 빈 픽셀 자리는 NaN이 된다."""
     h, w = depth.shape
     # TODO(빈칸 1): 픽셀마다 가로 번호 u와 세로 번호 v를 depth와 같은 모양으로 만든다 (t10).
-    u, v = ____
+    u, v = np.meshgrid(np.arange(w),np.arange(h))
     # TODO(빈칸 2): 카메라 좌표 X(mm). 아래 Y 줄과 모양이 같다 (t09).
-    x = ____
+    x = (u-k['cx'])*depth/k['fx']
     y = (v - k["cy"]) * depth / k["fy"]
     return np.stack([x, y, depth], axis=-1)
 

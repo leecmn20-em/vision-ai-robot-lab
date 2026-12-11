@@ -51,7 +51,7 @@ def save_row(kind, u0, v0, u1, v1, z, valid_pct):
 
 def show_point(u, v, kind="point"):
     # TODO(빈칸 1): 클릭한 점 (u, v)의 depth를 꺼낸다. 배열은 [세로, 가로] 순서다.
-    z = depth[____]
+    z = depth[v,u]
     if not np.isfinite(z) or z <= 0:
         print(f"u={u}, v={v}: 빈 픽셀(depth를 못 잰 픽셀). 바로 옆을 다시 누르거나, 윗면은 드래그해 영역 중앙값을 쓴다")
         return
@@ -71,7 +71,7 @@ def show_region(u0, v0, u1, v1):
         print("영역 안에 잰 픽셀이 없습니다")
         return
     # TODO(빈칸 2): 잰 픽셀만 모아 가운데 값을 구한다.
-    median = ____
+    median = np.nanmedian(roi)
     print(f"영역 u={u0}~{u1}, v={v0}~{v1}: Z 중앙값 {median:.1f} mm, 잰 픽셀 {valid.mean():.0%}")
     cv2.rectangle(color, (u0, v0), (u1, v1), RED, 2)
     cv2.putText(color, f"{median:.0f}mm", (u0, v0 - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6, RED, 2)

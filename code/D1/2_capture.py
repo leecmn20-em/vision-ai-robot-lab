@@ -89,11 +89,11 @@ def main() -> None:
     print("저장:", SAVE_DIR.resolve())
 
     # TODO(빈칸 1): 저장한 depth를 값 그대로 다시 읽는 옵션을 넣는다.
-    back = cv2.imread(str(SAVE_DIR / "depth.tiff"), ____)
+    back = cv2.imread(str(SAVE_DIR / "depth.tiff"), cv2.IMREAD_UNCHANGED)
     print("다시 읽은 값이 같은가:", np.array_equal(depth, back, equal_nan=True))
     # TODO(빈칸 2): 빈 픽셀의 비율을 구한다. 빈 픽셀은 잰 픽셀(valid)이 아닌 픽셀이다(t06의 ~valid).
     valid = np.isfinite(depth) & (depth > 0)  # 잰 픽셀. NaN과 0 이하는 빈 픽셀로 본다
-    nan_ratio = ____
+    nan_ratio = np.mean(~valid)
     print(f"빈 픽셀: {nan_ratio:.1%}")
     save_log(name, color, depth, nan_ratio)
 
