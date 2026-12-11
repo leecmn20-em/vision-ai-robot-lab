@@ -19,7 +19,7 @@ depth = np.array([
 valid = np.isfinite(depth) & (depth > 0)  # 잰 픽셀
 filled = np.where(valid, depth, 0).astype(np.float32)  # 빈 픽셀을 0으로 채운 사본
 # TODO(빈칸): filled에 3×3 중앙값 필터를 건다. cv2.medianBlur(배열, 창 크기)
-blurred = ____
+blurred = cv2.medianBlur(filled, 3)
 blurred[~valid] = np.nan  # 원래 빈 픽셀은 빈 채로 둔다 (없는 depth를 만들어 채우지 않는다)
 blurred[blurred <= 0] = np.nan  # 이웃 대부분이 비어 0이 된 픽셀도 빈 픽셀로 본다
 

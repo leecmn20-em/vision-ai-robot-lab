@@ -26,7 +26,7 @@ if not find_and_connect(camera):
 try:
     user_set = camera.current_user_set()  # 카메라에서 지금 쓰는 파라미터 그룹
     # TODO(빈칸): 표면 평활화의 파라미터 이름을 넣는다. 이름은 파라미터 클래스의 .name에 있다.
-    error, value = user_set.get_enum_value(____)
+    error, value = user_set.get_enum_value(PointCloudSurfaceSmoothing.name)
     if not error.is_ok():
         show_error(error)
     else:

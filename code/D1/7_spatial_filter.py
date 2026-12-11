@@ -19,7 +19,7 @@ import numpy as np
 if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
     raise SystemExit("빈칸을 먼저 채우세요. 어느 t파일과 같은 줄인지는 이 파일 맨 위 설명에 있습니다.")
 
-KSIZE = 5  # float32에는 3 또는 5만 된다. 키우면 노이즈가 더 줄지만 얇은 물체와 모서리가 더 사라진다
+KSIZE = 3  # float32에는 3 또는 5만 된다. 키우면 노이즈가 더 줄지만 얇은 물체와 모서리가 더 사라진다
 HALF = 60  # 단면 그림에 넣을 가장자리 양쪽 픽셀 수
 warnings.simplefilter("ignore", RuntimeWarning)  # 모든 장이 빈 픽셀인 자리는 nanstd, nanmean이 경고를 낸다
 
@@ -51,7 +51,7 @@ def median_filter(depth):
     valid = np.isfinite(depth) & (depth > 0)
     filled = np.where(valid, depth, 0).astype(np.float32)
     # TODO(빈칸 1): filled에 KSIZE 크기 중앙값 필터를 건다 (t21).
-    blurred = ____
+    blurred = cv2.medianBlur(filled, KSIZE)
     blurred[~valid] = np.nan
     blurred[blurred <= 0] = np.nan
     return blurred
@@ -60,7 +60,7 @@ def median_filter(depth):
 def noise(stack):
     """픽셀마다 장 사이 표준편차(mm)."""
     # TODO(빈칸 2): 장 방향(axis=0)으로 NaN을 빼고 표준편차를 구한다 (t17).
-    return ____
+    return np.nanstd(stack, axis=0)
 
 
 def report(label, jitter, mask):
