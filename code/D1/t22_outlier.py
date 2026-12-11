@@ -23,7 +23,7 @@ points = np.vstack([plane, fliers])  # 번호 0~99는 원래 점, 100~104는 섞
 cloud = o3d.geometry.PointCloud()
 cloud.points = o3d.utility.Vector3dVector(points)
 # TODO(빈칸): SOR를 건다. 이웃 5개, 표준편차 배수 1.0. 돌려주는 두 값 중 남긴 점 번호를 kept에 받는다
-_, kept = ____
+_, kept = cloud.remove_statistical_outlier(nb_neighbors=5, std_ratio=1.0)
 
 removed = set(range(len(points))) - set(kept)
 fliers_removed = sum(i >= 100 for i in removed)

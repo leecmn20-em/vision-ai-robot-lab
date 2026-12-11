@@ -23,7 +23,7 @@ if "_" * 4 in Path(__file__).read_text(encoding="utf-8"):
 
 SOR_NEIGHBORS = 20  # 점마다 보는 이웃 수. 키우면 판정이 안정되지만 느려진다
 SOR_STD = 2.0  # 평균 거리가 전체 평균보다 표준편차의 몇 배 넘게 멀면 지운다. 줄이면 더 많이 지운다
-ROR_RADIUS_MM = 5.0  # 이웃을 세는 반지름(mm). 줄이면 가장자리의 원래 점을 더 많이 잃는다
+ROR_RADIUS_MM = 0.5  # 이웃을 세는 반지름(mm). 줄이면 가장자리의 원래 점을 더 많이 잃는다
 ROR_POINTS = 8  # 반지름 안에 이 수보다 이웃이 적으면 지운다
 OUTLIER_RATIO = 0.01  # 원래 점 수의 몇 %를 이상치로 섞을지
 NEAR_MM = (5.0, 30.0)  # 물체 표면에서 카메라 쪽 또는 뒤쪽으로 띄우는 거리 범위(mm)
@@ -66,14 +66,14 @@ def add_outliers(points):
 def run_sor(cloud):
     """SOR를 걸어 남긴 점 번호를 돌려준다."""
     # TODO(빈칸 1): remove_statistical_outlier(이웃 수, 표준편차 배수). t22와 같다
-    _, kept = ____
+    _, kept = cloud.remove_statistical_outlier(nb_neighbors=SOR_NEIGHBORS, std_ratio=SOR_STD)
     return kept
 
 
 def run_ror(cloud):
     """ROR를 걸어 남긴 점 번호를 돌려준다."""
     # TODO(빈칸 2): remove_radius_outlier(이웃 최소 개수, 반지름). 위쪽 상수 ROR_POINTS, ROR_RADIUS_MM을 쓴다
-    _, kept = ____
+    _, kept = cloud.remove_radius_outlier(nb_points=ROR_POINTS, radius=ROR_RADIUS_MM)
     return kept
 
 
