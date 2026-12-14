@@ -78,13 +78,13 @@ def main() -> None:
     rows, errors = [], []
     for name, measured, ref in collect_rows():
         # TODO(빈칸 1): 오차 = 높이 맵으로 잰 값 − 자로 잰 값 (mm). 부호를 남긴다. t13과 같은 계산이고, 변수 이름은 바로 위 for 줄의 measured, ref다.
-        error = ____
+        error = measured-ref
         if name.startswith("#"):  # center, edge 행은 평균·최대에 넣지 않는다
             errors.append(error)
         rows.append({"name": name, "measured_mm": round(measured, 2), "reference_mm": round(float(ref), 2), "error_mm": round(error, 2)})
     # TODO(빈칸 2): 평균 절대 오차(mm) = 오차 절댓값의 평균. t13과 같다.
     # 사용법: np.abs(배열) → 절댓값 배열, np.mean(배열) → 평균. 예: float(np.mean(np.abs(x - y)))
-    mean_abs = ____
+    mean_abs = float(np.mean(np.abs(errors)))
     max_abs = float(np.max(np.abs(errors)))
     scene_rows = [{"name": name, "measured_mm": round(measured, 2), "reference_mm": round(float(ref), 2), "error_mm": round(measured - ref, 2)}
                   for name, measured, ref in collect_scene_rows()]  # 실물 측정은 평균·최대에 넣지 않고 따로 적는다

@@ -13,7 +13,7 @@ kernel = np.ones((3, 3), np.uint8)
 
 # TODO(빈칸): cv2.morphologyEx 함수로 작은 점 지우기(opening, cv2.MORPH_OPEN)를 한다.
 # 사용법: cv2.morphologyEx(영상, 연산, 커널) → 같은 크기의 결과 영상. 예: cv2.morphologyEx(img, cv2.MORPH_CLOSE, k)  (닫기)
-opened = ____
+opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
 print("opening 전 흰 칸:", int((mask > 0).sum()))
 print("opening 후 흰 칸:", int((opened > 0).sum()))
 print("튄 점 자리:", mask[10, 10], "→", opened[10, 10])

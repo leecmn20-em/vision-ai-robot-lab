@@ -93,7 +93,7 @@ def main() -> None:
                 raise SystemExit(f"바닥 {floor.shape}와 장면 {depth.shape} 크기가 다릅니다. 강사에게 알려 주세요.")
             # TODO(빈칸 1): 3_find_objects.py의 find_objects로 (물체 목록, 마스크)를 구한다. 모듈 이름은 fo다.
             # 사용법: 모듈이름.함수이름(인자…)로 다른 파일의 함수를 부른다. find_objects(floor, depth)가 (물체 목록, 마스크)를 돌려주니 두 값을 받는다. 예: a, b = mod.func(x, y)
-            objects, mask = ____
+            objects, mask = fo.find_objects(floor, depth)
             view = fo.draw(color, objects)
             cv2.putText(view, f"{len(objects)} objects  H_MIN={fo.H_MIN:g}mm", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
             cv2.imshow("live", view)
@@ -103,7 +103,7 @@ def main() -> None:
             if key == ord("]"):
                 # TODO(빈칸 2): fo.H_MIN을 1 mm 올린다. find_objects가 부를 때마다 이 값을 읽는다.
                 # 사용법: 모듈이름.변수이름 += 값 으로 다른 파일의 변수를 바꾼다. 예: mod.LIMIT += 5
-                ____
+                fo.H_MIN += 1
             if key == ord("["):
                 fo.H_MIN = max(fo.H_MIN - 1.0, 1.0)
             if key != -1 and chr(key & 0xFF) in EXPERIMENT_KEYS:

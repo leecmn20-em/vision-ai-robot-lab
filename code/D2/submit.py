@@ -15,10 +15,10 @@ import math
 from pathlib import Path
 
 # 실습 3, 5: 우리 조가 작업대에 놓은 물체 수 (개). 직접 센다. 얇은 판·카드·부스러기는 세지 않는다. 예: 4
-PLACED_COUNT = None
+PLACED_COUNT = 3
 # 실습 2, 3, 4: 자(캘리퍼)로 잰 물체 높이 (mm), 0.5 mm 단위. 물체 표(3_find_objects.py)의 #0, #1, #2 순서, 위에서 아래.
 # 물체가 3개가 아니면 목록 길이를 물체 수에 맞춘다. 예(물체 4개): [18.5, 32.0, 47.5, 12.0]
-RULER_HEIGHTS_MM = [None, None, None]
+RULER_HEIGHTS_MM = [30, 50, 25]
 
 CAP = Path("captures")
 FLOOR_KEYS = [("left_top", "왼쪽 위"), ("right_top", "오른쪽 위"), ("center", "가운데"), ("left_bottom", "왼쪽 아래"), ("right_bottom", "오른쪽 아래")]

@@ -13,7 +13,7 @@ cv2.rectangle(mask, (40, 10), (69, 49), 255, -1)  # 바로 옆에 붙은 물체
 def check(mask):
     n = len(cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0])  # 덩어리 개수
     # TODO(빈칸): 물체는 2개인데 덩어리가 2개보다 적으면 True인 조건을 쓴다.
-    if ____:
+    if n<2:
         return f"덩어리 {n}개: 붙었다"
     return f"덩어리 {n}개: 나눠졌다"
 

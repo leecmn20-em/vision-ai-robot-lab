@@ -9,7 +9,7 @@ MIN_AREA = 500
 kept = []
 for area in areas:
     # TODO(빈칸): 면적이 MIN_AREA보다 작으면 건너뛴다.
-    if ____:
+    if area<MIN_AREA:
         continue
     kept.append(area)
 print("남긴 면적:", kept)

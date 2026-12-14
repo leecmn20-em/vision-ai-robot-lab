@@ -12,6 +12,6 @@ H_MIN = 5.0  # mm
 
 # TODO(빈칸): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. 끝에 .astype(np.uint8)을 붙인다. 안 붙여도 여기서는 같은 출력이 나오지만, 3_find_objects.py에서 cv2.error가 난다.
 # 사용법: (a > 3)은 True/False 배열이다. 배열.astype(np.uint8)은 True/False를 1/0으로 바꾼 uint8 배열이다. 예: ((a > 3) * 7).astype(np.uint8) → 3보다 큰 칸은 7, 나머지는 0
-mask = ____
+mask = ((height>H_MIN)*255).astype(np.uint8)
 print(mask)
 print("흰 칸:", int((mask > 0).sum()))

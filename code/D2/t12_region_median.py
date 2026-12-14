@@ -18,6 +18,6 @@ print("중심 한 점:", height[20, 30])
 values = []
 for v, u in np.ndindex(height.shape):  # 모든 칸 (v, u)
     # TODO(빈칸): (u, v) 칸이 덩어리 안이면 True인 조건을 쓴다.
-    if ____:
+    if mask[v,u]==255:
         values.append(height[v, u])
 print("덩어리 안 중앙값:", np.median(values))

@@ -10,7 +10,7 @@ def long_side_angle(w, h, angle):
     if w < h:  # 긴 변이 h 쪽이면 90° 돌려 긴 변 기준으로
         angle += 90
     # TODO(빈칸): angle이 90 이상인 동안 180을 뺀다. 아래 while은 −90 미만일 때 180을 더한다.
-    while ____:
+    while angle >= 90:
         angle -= 180
     while angle < -90:
         angle += 180

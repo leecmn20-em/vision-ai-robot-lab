@@ -13,7 +13,7 @@ sigma = 0.02  # depth 노이즈 σ (mm). 0_make_sample.py의 SIGMA_MM과 같다
 # TODO(빈칸): 높이 = 바닥 depth − 지금 depth. 두 depth의 노이즈 σ는 같고 서로 무관하다.
 # 무관한 노이즈를 더하거나 빼면 분산(σ를 제곱한 값)이 더해진다. 높이 노이즈 σ_h를 σ로 나타낸 식을 넣는다. np.sqrt를 쓴다.
 # 사용법: np.sqrt(값) → 제곱근. 예: np.sqrt(9) → 3.0
-predicted = 2.576 * ____  # 높이 노이즈 σ_h의 2.576배. 평균 0인 정규분포에서 |값|의 99%는 σ의 2.576배 안에 든다
+predicted = 2.576 * np.sqrt(2) * sigma  # 높이 노이즈 σ_h의 2.576배. 평균 0인 정규분포에서 |값|의 99%는 σ의 2.576배 안에 든다
 rng = np.random.default_rng(0)
 height = rng.normal(0, sigma, (100, 100)) - rng.normal(0, sigma, (100, 100))  # 빈 바닥: 바닥 사진 − 지금 사진
 measured = np.percentile(np.abs(height), 99)  # 바닥 칸 높이 절댓값의 99번째 백분위
