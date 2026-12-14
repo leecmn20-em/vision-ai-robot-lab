@@ -15,7 +15,7 @@ depth = np.array([
 obj = np.zeros((3, 4), bool)
 obj[1, 2] = obj[2, 3] = True  # 진짜 물체 칸
 # TODO(빈칸): 기준값(문턱) THRESH(mm)를 정한다. 349를 넣어 실행하고, 값을 바꿔 다시 실행해 본다.
-THRESH = ____  # mm. 이보다 가까우면 물체로 본다
+THRESH = 349  # mm. 이보다 가까우면 물체로 본다
 near = depth < THRESH
 print(near)
 print("물체 칸:", near[obj].sum(), "/ 2")

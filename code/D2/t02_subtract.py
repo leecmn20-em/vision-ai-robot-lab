@@ -13,6 +13,6 @@ scene = np.array([[346.0, 348.0, 350.0, 352.0],  # 물체를 놓은 장면
                   [350.0, 352.0, 354.0, 356.0]], dtype=np.float32)
 
 # TODO(빈칸): 높이 = 바닥 depth − 지금 depth (위 floor, scene 배열을 쓴다)
-height = ____
+height = floor-scene
 print(height)
 print("5 mm보다 높은 칸:", int((height > 5).sum()))

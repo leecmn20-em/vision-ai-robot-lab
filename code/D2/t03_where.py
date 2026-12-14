@@ -15,6 +15,6 @@ print("그냥 뺀 값:")
 print(floor - depth)
 # TODO(빈칸): valid인 칸은 floor - depth, 아닌 칸은 0. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
 # 사용법: np.where(조건, 참일 때 값, 거짓일 때 값) → 칸마다 골라 담은 배열. 예: np.where(x > 0, x * 2, -1)  (x가 양수인 칸은 x * 2, 나머지는 -1)
-height = ____.astype(np.float32)
+height = np.where(valid, floor-depth, 0).astype(np.float32)
 print("높이:")
 print(height)
