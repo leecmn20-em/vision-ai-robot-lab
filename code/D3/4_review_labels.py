@@ -1,12 +1,12 @@
-"""D3 실습 5 — 클래스마다 덩어리를 한 장에 모아 review 폴더에 그림으로 저장한다.
+"""D3 실습 5 — 클래스마다 contour를 한 장에 모아 review 폴더에 그림으로 저장한다.
 
 실행: python 4_review_labels.py
 연습: python 4_review_labels.py sample   (captures/sample/labels, excluded를 읽고 그림을 captures/sample/review에 저장한다)
 결과: review/1_이름.png, review/2_이름.png, ..., review/excluded.png
 한 장에 다른 물체가 섞여 있으면 라벨이 틀린 것이다. 칸 아래 파일 이름을 보고,
 그 npz 파일을 맞는 labels 폴더(또는 excluded)로 옮긴 뒤 다시 실행한다.
-파일 이름이 빨간 칸은 화면 가장자리에 닿은 덩어리다.
-그림을 저장한 뒤 클래스마다 덩어리 높이와 개수를 출력한다 (submit.py 맨 위의 값을 읽는다).
+파일 이름이 빨간 칸은 화면 가장자리에 닿은 contour다.
+그림을 저장한 뒤 클래스마다 contour 높이와 개수를 출력한다 (submit.py 맨 위의 값을 읽는다).
 """
 
 import csv
@@ -27,12 +27,12 @@ WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # labels, exclude
 LABEL_DIR = WORK_DIR / "labels"
 EXCLUDE_DIR = WORK_DIR / "excluded"
 OUT_DIR = WORK_DIR / "review"
-TILE = 160  # px. 덩어리 한 칸의 크기
+TILE = 160  # px. contour 한 칸의 크기
 COLS = 10  # 한 줄에 놓는 칸 수
 
 
 def tile(path: Path) -> np.ndarray:
-    """덩어리 하나를 TILE 크기 칸에 맞추고 아래에 파일 이름을 쓴다."""
+    """contour 하나를 TILE 크기 칸에 맞추고 아래에 파일 이름을 쓴다."""
     with np.load(path) as data:
         color, mask, edge = data["color"].copy(), data["mask"], bool(data["edge"])
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -52,7 +52,7 @@ def sheet(paths: list[Path]) -> np.ndarray:
 
 
 def shot_counts(folder: Path) -> Counter:
-    """폴더 안 npz 파일 이름(s000_0.npz)에서 사진 이름별 덩어리 수를 센다."""
+    """폴더 안 npz 파일 이름(s000_0.npz)에서 사진 이름별 contour 수를 센다."""
     return Counter(p.name.split("_")[0] for p in folder.rglob("*.npz"))
 
 
@@ -72,7 +72,7 @@ def median_height(path: Path) -> float:
 
 
 def print_heights(classes: list[Path]) -> None:
-    """클래스마다 라벨링한 덩어리의 높이. 가장 낮은 값이 H_MIN보다 높아야 그 클래스 덩어리가 잡힌다."""
+    """클래스마다 라벨링한 contour의 높이. 가장 낮은 값이 H_MIN보다 높아야 그 클래스 contour가 잡힌다."""
     print(f"\nH_MIN {fo.H_MIN} mm, D3가 물체로 보는 가장 낮은 높이 OBJ_MIN_H {fo.OBJ_MIN_H} mm")
     for d in classes:
         heights = [median_height(f) for f in d.glob("*.npz")]
@@ -80,7 +80,7 @@ def print_heights(classes: list[Path]) -> None:
             continue
         ruler = CLASS_HEIGHT_MM.get(int(d.name.split("_")[0]))
         ruler_text = f"자로 잰 높이 {ruler} mm, " if ruler is not None else ""
-        print(f"  {d.name}: {ruler_text}덩어리 높이 중앙값 {np.median(heights):.1f} mm, 가장 낮은 값 {min(heights):.1f} mm (가장 낮은 값 − H_MIN = {min(heights) - fo.H_MIN:.1f} mm)")
+        print(f"  {d.name}: {ruler_text}contour 높이 중앙값 {np.median(heights):.1f} mm, 가장 낮은 값 {min(heights):.1f} mm (가장 낮은 값 − H_MIN = {min(heights) - fo.H_MIN:.1f} mm)")
 
 
 def extra_shots(classes: list[Path], counts: dict[str, int]) -> str:
@@ -88,17 +88,17 @@ def extra_shots(classes: list[Path], counts: dict[str, int]) -> str:
     fail = failed_shots()  # 일부러 망가뜨린 실패 사진은 q에서 뺀다
     labeled = sum(c for d in classes for s, c in shot_counts(d).items() if s not in fail)
     dropped = sum(c for s, c in shot_counts(EXCLUDE_DIR).items() if s not in fail)
-    q = dropped / (labeled + dropped) if labeled + dropped else 0  # 우리 조 덩어리 중 x로 제외한 비율
+    q = dropped / (labeled + dropped) if labeled + dropped else 0  # 우리 조 contour 중 x로 제외한 비율
     if not OBJECTS_PER_SHOT:
         return f"제외 비율 q {q:.0%}, 추가로 찍을 장수 - (submit.py 맨 위 OBJECTS_PER_SHOT을 넣으면 센다)"
-    # 제외한 덩어리가 든 사진은 못 쓰므로 한 장에서 클래스 하나가 쓸 만한 개수에 (1 − q)^k 를 곱한다
+    # 제외한 contour가 든 사진은 못 쓰므로 한 장에서 클래스 하나가 쓸 만한 개수에 (1 − q)^k 를 곱한다
     per_class_shot = OBJECTS_PER_SHOT / len(counts) * (1 - q) ** OBJECTS_PER_SHOT
     extra = max(math.ceil(max(TARGET_PER_CLASS - c, 0) / per_class_shot) for c in counts.values())
     return f"제외 비율 q {q:.0%}, 추가로 찍을 장수(대략) {extra}"
 
 
 def print_counts(classes: list[Path]) -> None:
-    """클래스마다 개수. 제외한 덩어리가 든 사진은 D4 학습에서 통째로 빠지므로 그 사진의 덩어리는 세지 않는다."""
+    """클래스마다 개수. 제외한 contour가 든 사진은 D4 학습에서 통째로 빠지므로 그 사진의 contour는 세지 않는다."""
     out = set(shot_counts(EXCLUDE_DIR))
     counts = {d.name: sum(1 for f in d.glob("*.npz") if f.name.split("_")[0] not in out) for d in classes}
     print(f"\n클래스마다 개수 (D4에 쓸 사진 기준{f', 목표 {TARGET_PER_CLASS}개' if TARGET_PER_CLASS else ''})")

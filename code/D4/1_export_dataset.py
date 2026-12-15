@@ -5,17 +5,17 @@
 결과: dataset/s000.npz ..., dataset/classes.json, dataset/split.json  (photo_dataset.py 참고)
       dataset/export_report.json  (뺀 사진과 이유, 클래스별 학습·검증용 개수. 제출 파일)
 
-마스크는 D3 덩어리 파일에서 바로 가져오지 않는다. 덩어리 파일은 잘라 낸 조각이라 사진 안 위치가 없다.
-그래서 원본 depth 사진을 D3의 find_objects.py로 다시 찾고, 덩어리 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
-다시 찾은 마스크를 덩어리 파일의 마스크와 비교해서, 다르면 그 사진을 뺀다.
+마스크는 D3 contour 파일에서 바로 가져오지 않는다. contour 파일은 잘라 낸 조각이라 사진 안 위치가 없다.
+그래서 원본 depth 사진을 D3의 find_objects.py로 다시 찾고, contour 번호(s003_2의 2)로 라벨과 짝을 맞춘다.
+다시 찾은 마스크를 contour 파일의 마스크와 비교해서, 다르면 그 사진을 뺀다.
 
 나누기: 남은 사진을 번호 순서대로 GROUP(4)장씩 촬영 묶음으로 묶고, 묶음 4개마다 1개를 통째로 검증용으로 둔다(묶음이 4개 미만이면 마지막 묶음).
 검증용 묶음 앞뒤 1장은 학습에도 검증에도 쓰지 않는다(완충). 한 자리에서 연달아 찍은 닮은 사진이 두 쪽에 갈라 들어가면 검증 점수가 실제보다 좋게 나온다.
 옛 방식(5장마다 1장)은 photo_dataset.py의 split_leak이고, 4_experiment.py split=leak 실험에서만 쓴다.
 
 이런 사진은 학습에서 통째로 뺀다:
-- x로 뺀 덩어리(excluded)나 라벨을 안 붙인 덩어리(blobs)가 있는 사진. 이름 없는 물체가 남으면 모델이 그 물체를 배경으로 배운다
-- 다시 찾은 덩어리가 덩어리 파일과 다른 사진. D3에서 자른 뒤 H_MIN, MIN_AREA를 바꿨으면 이렇게 된다
+- x로 뺀 contour(excluded)나 라벨을 안 붙인 contour(blobs)가 있는 사진. 이름 없는 물체가 남으면 모델이 그 물체를 배경으로 배운다
+- 다시 찾은 contour가 contour 파일과 다른 사진. D3에서 자른 뒤 H_MIN, MIN_AREA를 바꿨으면 이렇게 된다
 """
 
 import importlib
@@ -52,7 +52,7 @@ def blob_id(path: Path) -> tuple[str, int]:
 
 
 def read_labels() -> tuple[dict[int, str], dict[tuple[str, int], int]]:
-    """labels/번호_이름 폴더에서 (클래스 번호 → 이름, (사진, 덩어리 번호) → 클래스 번호)를 읽는다."""
+    """labels/번호_이름 폴더에서 (클래스 번호 → 이름, (사진, contour 번호) → 클래스 번호)를 읽는다."""
     classes, labels = {}, {}
     for folder in sorted(LABEL_DIR.iterdir()):
         if not folder.is_dir():
@@ -78,7 +78,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
         return None, "컬러·depth 파일이 없음"
     objects, _ = find_objects(floor, depth)
     if sorted(blobs) != list(range(len(objects))):
-        return None, f"다시 찾은 덩어리 {len(objects)}개, 라벨 {len(blobs)}개. H_MIN, MIN_AREA를 바꿨는지 확인"
+        return None, f"다시 찾은 contour {len(objects)}개, 라벨 {len(blobs)}개. H_MIN, MIN_AREA를 바꿨는지 확인"
     rows, cols = depth.shape
     masks = np.zeros((len(objects), rows, cols), np.uint8)
     for k, o in enumerate(objects):
@@ -87,7 +87,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
         x0, y0 = max(x - MARGIN, 0), max(y - MARGIN, 0)
         x1, y1 = min(x + w + MARGIN, cols), min(y + h + MARGIN, rows)
         if not np.array_equal(masks[k, y0:y1, x0:x1] * 255, stored_mask(shot, k, blobs[k], classes)):
-            return None, f"{k}번 덩어리 모양이 덩어리 파일과 다름. H_MIN, MIN_AREA를 바꿨는지 확인"
+            return None, f"{k}번 contour 모양이 contour 파일과 다름. H_MIN, MIN_AREA를 바꿨는지 확인"
     labels = np.array([blobs[k] for k in range(len(objects))], np.int64)
     return (color, masks, labels), ""
 
@@ -112,7 +112,7 @@ def main() -> None:
     kept, skipped = [], []
     for shot in sorted(per_shot.keys() | left_out):
         if shot in left_out:
-            skipped.append((shot, "x로 뺐거나 라벨을 안 붙인 덩어리가 있음"))
+            skipped.append((shot, "x로 뺐거나 라벨을 안 붙인 contour가 있음"))
             continue
         photo, reason = rebuild(shot, floor, per_shot[shot], classes)
         if photo is None:

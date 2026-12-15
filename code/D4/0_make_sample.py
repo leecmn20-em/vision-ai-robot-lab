@@ -3,7 +3,7 @@
 실행: cd code/D4 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 막는다)
 결과: sample/d3/ 폴더에 D3가 만드는 것과 같은 모양으로
       floor_depth.tiff, color_000.png ~ color_021.png, depth_000.tiff ~ depth_021.tiff,
-      labels/1_빨간상자 ~ 4_파란상자/, excluded/ (D3에서 x로 뺀 덩어리). blobs/는 비어 있다(모두 라벨링을 끝낸 상태)
+      labels/1_빨간상자 ~ 4_파란상자/, excluded/ (D3에서 x로 뺀 contour). blobs/는 비어 있다(모두 라벨링을 끝낸 상태)
 연습: python 1_export_dataset.py sample → python 2_train_maskrcnn.py sample → python 3_evaluate.py sample (모두 sample 폴더 안에만 쓴다. 실제 dataset, model.pt는 건드리지 않는다)
 - 연습이 끝나면 code/D4/sample 폴더만 지우면 된다.
 
@@ -16,7 +16,7 @@ D4 연습에서 일부러 넣은 것:
 - 사진 22장. 번호가 이어지는 4장은 한 자리에서 연달아 찍은 묶음이다. 묶음 안에서는 물체가 몇 mm만 움직이고 부스러기와 종이 조각은 같은 자리에 있다(그래서 이웃 사진이 서로 닮는다).
 - 묶음마다 조명 밝기가 조금씩 다르다.
 - 종이 조각(바닥에 붙은 색 종이, 높이 없음) 4장이 묶음마다 있다. 색을 바닥 회색과 섞은 정도가 제각각이라 모델이 높은 점수로 찾기도 낮은 점수로 찾기도 한다.
-- 5번 사진은 빨간 상자와 판이 맞닿아 있고, 9번 사진은 파란 상자 하나가 화면 왼쪽 끝에 잘려 있다. 두 덩어리는 x로 빼서 excluded에 있고, 그래서 두 사진은 D4에서 통째로 빠진다.
+- 5번 사진은 빨간 상자와 판이 맞닿아 있고, 9번 사진은 파란 상자 하나가 화면 왼쪽 끝에 잘려 있다. 두 contour는 x로 빼서 excluded에 있고, 그래서 두 사진은 D4에서 통째로 빠진다.
 """
 
 import importlib
@@ -55,7 +55,7 @@ KINDS = {
     3: ("초록판", "rect", (58, 18), 15.5, (40, 160, 40)),
     4: ("파란상자", "rect", (50, 28), 25.0, (205, 85, 30)),
 }
-TOUCH_SHOT, EDGE_SHOT = 5, 9  # D3에서 x로 뺀 덩어리가 있는 사진
+TOUCH_SHOT, EDGE_SHOT = 5, 9  # D3에서 x로 뺀 contour가 있는 사진
 
 
 def floor_depth() -> np.ndarray:
@@ -220,7 +220,7 @@ def save_blob(path: Path, shot: str, o: dict, floor: np.ndarray, depth: np.ndarr
 
 
 def special(items: list[dict], shot: int, rng: np.random.Generator) -> tuple[list[dict], list[dict]]:
-    """x로 빼는 덩어리를 만드는 사진. (물체들, x로 뺄 물체들)."""
+    """x로 빼는 contour를 만드는 사진. (물체들, x로 뺄 물체들)."""
     if shot == TOUCH_SHOT:
         red = next(it for it in items if it["kind"] == 1)
         plate = next(it for it in items if it["kind"] == 3)
@@ -273,7 +273,7 @@ def main() -> None:
             if len(objects) == expected:
                 break
         else:
-            raise RuntimeError(f"s{shot_no:03d}: 덩어리 수가 {len(objects)}개 (기대 {expected})")
+            raise RuntimeError(f"s{shot_no:03d}: contour 수가 {len(objects)}개 (기대 {expected})")
         color = render_color(items, decoys, gain, rng)
         cv2.imwrite(str(SAVE_DIR / f"color_{shot_no:03d}.png"), color)
         cv2.imwrite(str(SAVE_DIR / f"depth_{shot_no:03d}.tiff"), scene)
@@ -281,7 +281,7 @@ def main() -> None:
         for k, o in enumerate(objects):
             inside = [it for it in items if cv2.pointPolygonTest(o["contour"], (it["c"][0] * PX_PER_MM, it["c"][1] * PX_PER_MM), False) >= 0]
             if len(inside) != 1 and not (shot_no == TOUCH_SHOT and len(inside) == 2):
-                raise RuntimeError(f"{shot}: 덩어리 {k}에 물체 {len(inside)}개")
+                raise RuntimeError(f"{shot}: contour {k}에 물체 {len(inside)}개")
             left_out = any(it in x_items for it in inside)
             kind = inside[0]["kind"]
             target = SAVE_DIR / "excluded" if left_out else SAVE_DIR / "labels" / f"{kind}_{KINDS[kind][0]}"
@@ -296,7 +296,7 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"연습용 사진 {SHOTS}장과 라벨 저장: {SAVE_DIR.resolve()}")
-    print("클래스마다 라벨 덩어리:", {f"{k} {KINDS[k][0]}": n for k, n in summary["labels"].items()}, f"x로 뺀 덩어리 {summary['excluded']}개 (사진 s{TOUCH_SHOT:03d}, s{EDGE_SHOT:03d})")
+    print("클래스마다 라벨 contour:", {f"{k} {KINDS[k][0]}": n for k, n in summary["labels"].items()}, f"x로 뺀 contour {summary['excluded']}개 (사진 s{TOUCH_SHOT:03d}, s{EDGE_SHOT:03d})")
     print("다음: python 1_export_dataset.py sample")
 
 

@@ -4,7 +4,7 @@
 실행: python 3_check_with_depth.py   (2_pick_target.py의 빈칸 1을 채운 뒤)
 연습: python 3_check_with_depth.py sample   (captures/sample의 연습 장면을 쓰고, depth_check.csv도 captures/sample 폴더에 쓴다)
 필요: captures/floor_depth.tiff(빈 작업대), captures/scene_color.png, captures/scene_depth.tiff, model.pt
-매칭: 모델 마스크와 depth 덩어리가 IOU_MIN을 넘게 겹치면 같은 물체로 본다 (IOU_MIN 값은 D4 3_evaluate.py와 같다).
+매칭: 모델 마스크와 depth contour가 IOU_MIN을 넘게 겹치면 같은 물체로 본다 (IOU_MIN 값은 D4 3_evaluate.py와 같다).
 차이 = 모델 값 − depth 값. 각도 차이는 −90°~90°로 맞춘다(긴 변 방향은 180° 돌려도 같다).
 결과: 화면에 비교 표, depth_check.csv(같은 표, 실행할 때마다 덮어쓴다. 제출 파일. 연습이면 captures/sample 폴더 안)
 원처럼 돌려도 모양이 같은 물체는 각도가 정해지지 않아 각도 차이가 커도 틀린 것이 아니다.
@@ -56,7 +56,7 @@ def main() -> None:
     found = [(label, o) for label, o in found if o is not None]
     blobs, _ = find_objects.find_objects(floor, depth)
     blob_regions = [region(b["contour"], depth.shape) for b in blobs]
-    print(f"모델 물체 {len(found)}개, depth 덩어리 {len(blobs)}개  (H_MIN={find_objects.H_MIN} mm, MIN_AREA={find_objects.MIN_AREA} px)")
+    print(f"모델 물체 {len(found)}개, depth contour {len(blobs)}개  (H_MIN={find_objects.H_MIN} mm, MIN_AREA={find_objects.MIN_AREA} px)")
     print(" #  클래스   IoU     Δu     Δv  ΔZ(mm)  Δ각도(°)")
 
     used = set()
@@ -80,7 +80,7 @@ def main() -> None:
         w.writerows(rows)
     missed = len(blobs) - len(used)
     if missed:
-        print(f"모델 물체와 매칭되지 않은 depth 덩어리: {missed}개 (미검출이거나 학습하지 않은 물체)")
+        print(f"모델 물체와 매칭되지 않은 depth contour: {missed}개 (미검출이거나 학습하지 않은 물체)")
 
 
 if __name__ == "__main__":

@@ -179,6 +179,21 @@ def _wait_arrived(robot: Robot, limits: Limits) -> None:
         time.sleep(POLL_S)
 
 
+def move_joints(robot: Robot, limits: Limits, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
+    """관절 이동으로 joints_deg(°)까지 가고 도착을 기다린다. 직선이 아니라서 작업 범위 검사를 하지 않는다.
+
+    부르는 쪽이 가까운 자리(이미 지나온 자리)로 돌아갈 때만 쓴다. 도착한 관절값이 HOME_TOL_DEG보다 다르면 SafetyError."""
+    if not robot.estop_released():
+        raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
+    if not 0 < speed_deg_s <= HOME_SPEED_DEG_S:
+        raise SafetyError(f"관절 속도 {round(speed_deg_s, 3):g} °/s가 0보다 크고 상한 {HOME_SPEED_DEG_S:g} °/s 이하여야 합니다.")
+    robot.start_joint_move(tuple(joints_deg), speed_deg_s)
+    _wait_arrived(robot, limits)
+    diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), joints_deg))
+    if diff > HOME_TOL_DEG:
+        raise SafetyError(f"관절 이동이 끝났지만 관절값이 목표와 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
+
+
 def at_home(robot: Robot, limits: Limits) -> bool:
     """관절 6개가 모두 저장한 홈 관절값과 HOME_TOL_DEG 안이면 True. 홈 포즈를 저장하지 않았으면 SafetyError."""
     if limits.home_joints_deg is None:
@@ -236,6 +251,10 @@ class FakeRobot:
     def estop_released(self) -> bool:
         return True
 
+    def sees_safety(self) -> bool:
+        """비상정지·충돌 상태를 이 PC에서 읽을 수 있으면 True(상태 포트가 열린 로봇)."""
+        return self._sock is not None
+
     def tool_pose(self) -> Pose:
         return self._pose
 
@@ -270,6 +289,8 @@ class RealRobot:
     """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 좌표 단위는 mm, 각도는 °다.
 
     상태 읽기(비상정지·충돌·현재 위치)는 컨트롤러 STATUS_PORT에서 받기만 한다.
+    STATUS_PORT가 닫혀 있는 로봇은 현재 위치와 관절값을 브리지 스크립트(get_state)에서 읽는다. 이때는 비상정지·충돌 상태를
+    이 PC에서 미리 볼 수 없다. 움직이기 전에 펜던트 화면으로 확인한다.
     이동 명령은 펜던트에서 실행 중인 브리지 스크립트(강사 저장소 robot/hcr_bridge.script)로 보낸다.
     이 PC가 BRIDGE_PORT에서 기다리고, 스크립트가 접속해 JSON 한 줄씩 주고받는다.
     이 컨트롤러의 moveLinear는 끝날 때까지 돌아오지 않는다(opts.async_mode는 「this option is not
@@ -278,23 +299,29 @@ class RealRobot:
     """
 
     def __init__(self, ip: str, bridge: bool = True) -> None:
-        """bridge가 False면 상태 포트만 읽는다(펜던트 스크립트 없이 위치만 볼 때). 이동·DO 명령은 보낼 수 없다."""
+        """bridge가 False면 상태만 읽는다. 이동·DO 명령은 보낼 수 없다. 상태 포트가 열린 로봇은 펜던트 스크립트 없이 읽고, 닫힌 로봇은 브리지 스크립트에서 읽는다."""
+        self._sock = None
         try:
             self._sock = socket.create_connection((ip, STATUS_PORT), timeout=3)
+        except ConnectionRefusedError:
+            print(f"로봇({ip})의 상태 포트({STATUS_PORT})가 닫혀 있어 현재 위치를 브리지 스크립트에서 읽습니다. 비상정지·충돌 상태는 이 PC에서 미리 볼 수 없으니 펜던트 화면으로 확인하세요.")
         except OSError as e:
             raise SafetyError(_connect_failure(ip, e)) from None
-        self._sock.settimeout(STATUS_STALE_S)
+        if self._sock is not None:
+            self._sock.settimeout(STATUS_STALE_S)
         self._latest = {}  # 주제 이름 -> (받은 시각, data)
         self._lock = threading.Lock()
         self._closed = False
         self._error = ""
-        self._thread = threading.Thread(target=self._read_loop, daemon=True)
-        self._thread.start()
+        if self._sock is not None:
+            self._thread = threading.Thread(target=self._read_loop, daemon=True)
+            self._thread.start()
         self._bridge = None
         self._bridge_buffer = b""
         self._next_id = 1
         self._moving_id = None
-        if not bridge:
+        self._read_only = not bridge
+        if not bridge and self._sock is not None:
             return
         try:
             self._connect_bridge(ip)
@@ -407,7 +434,9 @@ class RealRobot:
             time.sleep(POLL_S)
 
     def wait_ready(self, timeout_s: float = 3.0) -> None:
-        """연결 직후 첫 상태가 들어올 때까지 기다린다."""
+        """연결 직후 첫 상태가 들어올 때까지 기다린다. 상태 포트가 닫힌 로봇은 브리지 연결에서 이미 get_state를 확인했다."""
+        if self._sock is None:
+            return
         deadline = time.monotonic() + timeout_s
         while True:
             try:
@@ -419,22 +448,38 @@ class RealRobot:
                 time.sleep(POLL_S)
 
     def estop_released(self) -> bool:
-        """비상정지 버튼·스위치가 풀려 있고 충돌·안전 정지·고장이 없을 때만 True."""
+        """비상정지 버튼·스위치가 풀려 있고 충돌·안전 정지·고장이 없을 때만 True. 상태 포트가 닫힌 로봇은 알 수 없어 True."""
+        if self._sock is None:
+            return True
         operation = self.status("status/operation")
         return all(operation.get(key) == value for key, value in SAFE_OPERATION.items())
 
+    def sees_safety(self) -> bool:
+        """비상정지·충돌 상태를 이 PC에서 읽을 수 있으면 True(상태 포트가 열린 로봇)."""
+        return self._sock is not None
+
     def tool_pose(self) -> Pose:
         """현재 공구 끝 위치(mm)와 자세(rx, ry, rz °)."""
+        if self._sock is None:
+            return _bridge_pose(self.bridge_state().get("pose"))
         p = self.status("motion/tool/position")
         return Pose(p["x"], p["y"], p["z"], (p["rx"], p["ry"], p["rz"]))
 
+    def flange_pose(self) -> Pose:
+        """현재 플랜지(공구를 다는 면) 위치(mm)와 자세(rx, ry, rz °). 브리지 스크립트에서만 읽는다."""
+        if self._bridge is None:
+            raise SafetyError("플랜지 자세는 브리지 스크립트가 연결돼 있어야 읽습니다.")
+        return _bridge_pose(self.bridge_state().get("flange_pose"))
+
     def joints_deg(self) -> tuple[float, ...]:
         """현재 관절 각도(°). JOINT_NAMES 순서(base, shoulder, elbow, wrist1, wrist2, wrist3)."""
+        if self._sock is None:
+            return _bridge_numbers(self.bridge_state().get("joints"), JOINT_NAMES, "관절값")
         joints = self.status("motion/joint/position")
         return tuple(float(joints[name]) for name in JOINT_NAMES)
 
     def _require_bridge(self) -> None:
-        if self._bridge is None:
+        if self._bridge is None or self._read_only:
             raise SafetyError("상태만 읽도록 연결했습니다. 이동과 DO는 robot_io.connect(True, limits)로 연결해야 합니다.")
 
     def bridge_state(self) -> dict:
@@ -490,7 +535,8 @@ class RealRobot:
         self._closed = True
         if self._bridge is not None:
             self._bridge.close()
-        self._sock.close()
+        if self._sock is not None:
+            self._sock.close()
 
 
 def _check_real(limits: Limits) -> None:
@@ -498,6 +544,24 @@ def _check_real(limits: Limits) -> None:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
     if not limits.ip:
         raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
+
+
+def _bridge_numbers(value, names: tuple[str, ...], what: str) -> tuple[float, ...]:
+    """브리지가 보낸 값(이름이 붙은 묶음이나 숫자 목록)을 names 순서의 숫자로 바꾼다. 모양이 다르면 SafetyError."""
+    if isinstance(value, dict):
+        value = [value.get(name) for name in names]
+    ok = isinstance(value, list) and len(value) == len(names) and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
+    if not ok:
+        raise SafetyError(f"브리지가 보낸 {what}을 읽지 못했습니다: {value!r}")
+    return tuple(float(v) for v in value)
+
+
+def _bridge_pose(value) -> Pose:
+    """브리지가 보낸 공구 끝 자세를 Pose로 바꾼다. 위치가 원점에서 10 mm도 안 되면 단위가 mm가 아닌 것으로 보고 멈춘다."""
+    x, y, z, rx, ry, rz = _bridge_numbers(value, ("x", "y", "z", "rx", "ry", "rz"), "공구 끝 자세")
+    if (x * x + y * y + z * z) ** 0.5 < 10:
+        raise SafetyError(f"브리지가 보낸 공구 끝 위치({x:g}, {y:g}, {z:g})가 mm 단위로 보이지 않아 멈춥니다.")
+    return Pose(x, y, z, (rx, ry, rz))
 
 
 def _connect_failure(ip: str, error: OSError) -> str:
@@ -554,14 +618,15 @@ if __name__ == "__main__":
     robot = RealRobot(sys.argv[1])
     try:
         robot.wait_ready()
-        operation = robot.status("status/operation")
-        print("상태:", operation.get("operationStatus"), operation.get("robotState"))
-        print("움직여도 되는 상태:", robot.estop_released())
-        for key in SAFE_OPERATION:
-            print(f"  {key}: {operation.get(key)}")
+        if robot._sock is not None:
+            operation = robot.status("status/operation")
+            print("상태:", operation.get("operationStatus"), operation.get("robotState"))
+            print("움직여도 되는 상태:", robot.estop_released())
+            for key in SAFE_OPERATION:
+                print(f"  {key}: {operation.get(key)}")
         pose = robot.tool_pose()
-        print(f"공구 끝(상태 포트): X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
-        print("관절(상태 포트):", dict(zip(JOINT_NAMES, (round(v, 1) for v in robot.joints_deg()))))
+        print(f"공구 끝: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
+        print("관절:", dict(zip(JOINT_NAMES, (round(v, 1) for v in robot.joints_deg()))))
         state = robot.bridge_state()
         print("공구 끝(브리지):", state.get("pose"))
         print("관절(브리지):", state.get("joints"))

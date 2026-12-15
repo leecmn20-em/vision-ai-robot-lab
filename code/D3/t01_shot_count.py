@@ -1,4 +1,4 @@
-"""D3 t01 — 클래스마다 모을 덩어리 수로 찍을 사진 장수를 계산한다. README 실습 2의 장수 식이다.
+"""D3 t01 — 클래스마다 모을 contour 수로 찍을 사진 장수를 계산한다. README 실습 2의 장수 식이다.
 
 실행: python t01_shot_count.py
 """
@@ -6,7 +6,7 @@
 import math
 
 classes = 3  # 클래스 수
-per_class = 32  # 클래스마다 모을 덩어리 수 (칠판의 목표 개수 TARGET_PER_CLASS의 예)
+per_class = 32  # 클래스마다 모을 contour 수 (칠판의 목표 개수 TARGET_PER_CLASS의 예)
 per_shot = 5  # 한 장에 놓는 물체 수
 need = classes * per_class
 

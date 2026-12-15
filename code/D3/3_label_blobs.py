@@ -1,13 +1,13 @@
-"""D3 실습 4 — 덩어리를 하나씩 보여 주고, 숫자 키로 클래스를 정해 폴더로 옮긴다.
+"""D3 실습 4 — contour를 하나씩 보여 주고, 숫자 키로 클래스를 정해 폴더로 옮긴다.
 실행: python 3_label_blobs.py
-연습: python 3_label_blobs.py sample   (python 2_crop_blobs.py sample로 만든 captures/sample/blobs의 덩어리를 captures/sample/labels, excluded로 옮긴다)
+연습: python 3_label_blobs.py sample   (python 2_crop_blobs.py sample로 만든 captures/sample/blobs의 contour를 captures/sample/labels, excluded로 옮긴다)
 조작 (영상 창을 한 번 클릭한 뒤 누른다):
   1~9  그 번호 클래스로 옮긴다 (labels/번호_이름/)
-  x    라벨 기준서의 제외 규칙에 해당한다 (excluded/)
-  z    바로 전에 옮긴 덩어리를 되돌린다
-  q    끝낸다. 다시 실행하면 남은 덩어리부터 이어 한다
-창 위쪽 글자: 파일 이름, 남은 개수(left), 높이(h, mm). edge가 보이면 화면 가장자리에 닿은 덩어리다.
-초록 선이 이번에 판단할 덩어리다. 선 밖에 보이는 다른 물체는 보지 않는다.
+  x    제외 규칙에 해당한다 (excluded/)
+  z    바로 전에 옮긴 contour를 되돌린다
+  q    끝낸다. 다시 실행하면 남은 contour부터 이어 한다
+창 위쪽 글자: 파일 이름, 남은 개수(left), 높이(h, mm). edge가 보이면 화면 가장자리에 닿은 contour다.
+초록 선이 이번에 판단할 contour다. 선 밖에 보이는 다른 물체는 보지 않는다.
 """
 
 import sys
@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# TODO(고치기): 라벨 기준서의 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
+# TODO(고치기): 정한 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
 CLASSES = {
     1: "전담",
     2: "박스",
@@ -30,12 +30,12 @@ BLOB_DIR = WORK_DIR / "blobs"
 LABEL_DIR = WORK_DIR / "labels"
 EXCLUDE_DIR = WORK_DIR / "excluded"
 WINDOW = "label"
-VIEW = 480  # px. 덩어리를 이 크기 안에 맞춰 키워 보여 준다
+VIEW = 480  # px. contour를 이 크기 안에 맞춰 키워 보여 준다
 RED, BLACK = (0, 0, 255), (0, 0, 0)
 
 
 def view(data, name: str, left: int) -> np.ndarray:
-    """덩어리 하나를 키우고 윤곽선과 안내 글자를 얹은 화면."""
+    """contour 하나를 키우고 윤곽선과 안내 글자를 얹은 화면."""
     color = data["color"]
     scale = VIEW / max(color.shape[:2])
     img = cv2.resize(color, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
@@ -54,16 +54,16 @@ def print_counts() -> None:
     for k, name in CLASSES.items():
         print(f"  {k} {name}: {len(list((LABEL_DIR / f'{k}_{name}').glob('*.npz')))}개")
     print(f"  제외: {len(list(EXCLUDE_DIR.glob('*.npz')))}개")
-    # 제외한 덩어리가 하나라도 든 사진은 D4 학습에서 통째로 빠진다
+    # 제외한 contour가 하나라도 든 사진은 D4 학습에서 통째로 빠진다
     out = {p.name.split("_")[0] for p in EXCLUDE_DIR.glob("*.npz")}
     shots = {p.name[6:9] for p in (WORK_DIR if PRACTICE else Path("captures")).glob("color_*.png")}
-    print(f"  제외한 덩어리가 든 사진: {len(out)}장, D4에 쓸 사진 {len(shots) - len(out)}장 / 전체 {len(shots)}장")
-    print(f"  남은 덩어리: {len(list(BLOB_DIR.glob('*.npz')))}개")
+    print(f"  제외한 contour가 든 사진: {len(out)}장, D4에 쓸 사진 {len(shots) - len(out)}장 / 전체 {len(shots)}장")
+    print(f"  남은 contour: {len(list(BLOB_DIR.glob('*.npz')))}개")
 
 
 def main() -> None:
     if any("____" in name for name in CLASSES.values()):
-        raise SystemExit("3_label_blobs.py 맨 위 CLASSES를 라벨 기준서의 클래스 표대로 채우세요.")
+        raise SystemExit("3_label_blobs.py 맨 위 CLASSES를 정한 클래스 표대로 채우세요.")
     targets = {str(k): LABEL_DIR / f"{k}_{name}" for k, name in CLASSES.items()}
     targets["x"] = EXCLUDE_DIR
     for d in targets.values():
@@ -71,8 +71,8 @@ def main() -> None:
     todo = sorted(BLOB_DIR.glob("*.npz"))
     if not todo:
         if any(LABEL_DIR.rglob("*.npz")) or any(EXCLUDE_DIR.glob("*.npz")):
-            raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 남은 덩어리가 없습니다. 이미 모두 라벨링했습니다. 4_review_labels.py{' sample' if PRACTICE else ''}로 점검하세요.")
-        raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 덩어리가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
+            raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 남은 contour가 없습니다. 이미 모두 라벨링했습니다. 4_review_labels.py{' sample' if PRACTICE else ''}로 점검하세요.")
+        raise SystemExit(f"{BLOB_DIR.as_posix()} 폴더에 contour가 없습니다. cd code/D3 폴더에서 2_crop_blobs.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
 
     print("키: " + ", ".join(f"{k}={name}" for k, name in CLASSES.items()) + ", x=제외, z=되돌리기, q=끝")
     moved: list[tuple[Path, Path]] = []  # (원래 자리, 옮긴 자리)
@@ -97,7 +97,7 @@ def main() -> None:
             moved.append((todo[i], dst))
             i += 1
     cv2.destroyAllWindows()
-    print("클래스마다 덩어리 수:")
+    print("클래스마다 contour 수:")
     print_counts()
 
 

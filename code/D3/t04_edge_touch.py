@@ -1,4 +1,4 @@
-"""D3 t04 — 덩어리가 사진 가장자리에 닿았는지 가린다. 2_crop_blobs.py가 edge에 저장하는 값이다.
+"""D3 t04 — contour가 사진 가장자리에 닿았는지 가린다. 2_crop_blobs.py가 edge에 저장하는 값이다.
 
 실행: python t04_edge_touch.py
 """

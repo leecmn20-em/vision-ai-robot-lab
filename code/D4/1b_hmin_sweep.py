@@ -1,10 +1,10 @@
-"""D4 실습 — D3 find_objects.py의 H_MIN을 바꿔 가며, 다시 찾은 덩어리 수가 D3 라벨과 맞는 사진이 몇 장인지 센다.
+"""D4 실습 — D3 find_objects.py의 H_MIN을 바꿔 가며, 다시 찾은 contour 수가 D3 라벨과 맞는 사진이 몇 장인지 센다.
 
 실행: python 1b_hmin_sweep.py   (code/D4 폴더에서. 1_export_dataset.py와 같은 ../D3 폴더를 읽고, 아무것도 고치지 않는다)
 연습: python 1b_hmin_sweep.py sample
 화면: H_MIN마다 맞는 사진 수와 안 맞는 사진 이름. 모든 사진이 맞는 H_MIN 범위와 지금 D3 값.
 결과: hmin_sweep.csv (H_MIN, 맞는 사진 수, 전체 사진 수, 안 맞는 사진). D2에서 바닥 노이즈를 쟀으면(../D2/captures/height_summary.json) 그 값도 보여 준다.
-H_MIN이 너무 작으면 바닥의 잡음이 덩어리로 잡히고(실습실 카메라는 노이즈가 작아 0.1 mm 안팎부터), 너무 크면 가장 낮은 물체(예: 판)가 사라진다. 두 경우 모두 덩어리 수가 라벨과 어긋난다.
+H_MIN이 너무 작으면 바닥의 잡음이 contour로 잡히고(실습실 카메라는 노이즈가 작아 0.1 mm 안팎부터), 너무 크면 가장 낮은 물체(예: 판)가 사라진다. 두 경우 모두 contour 수가 라벨과 어긋난다.
 """
 
 import csv
@@ -26,7 +26,7 @@ VALUES = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 8.0, 10.0, 12.0, 15.0, 16.0, 20.0]
 
 
 def labeled_counts() -> dict[str, int]:
-    """사진마다 D3 labels 폴더에 있는 덩어리 수. x로 뺀 덩어리나 라벨 없는 덩어리가 있는 사진은 제외한다."""
+    """사진마다 D3 labels 폴더에 있는 contour 수. x로 뺀 contour나 라벨 없는 contour가 있는 사진은 제외한다."""
     left_out = {p.stem.split("_")[0] for d in ("excluded", "blobs") for p in (D3_WORK_DIR / d).glob("*.npz")}
     counts: dict[str, int] = {}
     for p in (D3_WORK_DIR / "labels").glob("*/*.npz"):
@@ -62,7 +62,7 @@ def d2_noise() -> str:
     noise = json.loads(path.read_text(encoding="utf-8")).get("floor_noise_p99_mm")
     if noise is None:
         return ""
-    return f"D2에서 잰 바닥 노이즈(99%): {noise:.2f} mm. H_MIN이 이 값에 가까우면 바닥 잡음이 덩어리로 잡힌다. 표에서 맞는 범위의 아래 끝이 이 값의 몇 배인지 본다."
+    return f"D2에서 잰 바닥 노이즈(99%): {noise:.2f} mm. H_MIN이 이 값에 가까우면 바닥 잡음이 contour로 잡힌다. 표에서 맞는 범위의 아래 끝이 이 값의 몇 배인지 본다."
 
 
 def main() -> None:

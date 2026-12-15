@@ -1,13 +1,13 @@
 """D3 — 카메라 차례를 기다리는 동안 쓸 연습용 사진을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 물체 3종(상자, 원통, 판)을 사진마다 다른 자리·각도로 놓은 사진 8장을 만든다.
-- 6번 사진: 상자와 판이 맞붙어 있다 (덩어리 하나로 잡힌다. 물체 6개가 덩어리 5개가 된다)
-- 7번 사진: 상자 하나가 화면 왼쪽 가장자리에 잘려 있다. 키 큰 원통 오른쪽 가까이에 놓은 상자는 원통 그림자에 왼쪽이 가려져 일부만 잡힌다. 오른쪽 아래에는 물체가 아닌 손도 있다 (물체 6개가 덩어리 7개가 된다)
-- 사진마다 상자·원통 색을 흐리게 칠한 종이 조각 5장이 바닥에 붙어 있다. 높이가 없어 depth로는 덩어리가 안 되지만 컬러로는 물체처럼 보인다
+- 6번 사진: 상자와 판이 맞붙어 있다 (contour 하나로 잡힌다. 물체 6개가 contour 5개가 된다)
+- 7번 사진: 상자 하나가 화면 왼쪽 가장자리에 잘려 있다. 키 큰 원통 오른쪽 가까이에 놓은 상자는 원통 그림자에 왼쪽이 가려져 일부만 잡힌다. 오른쪽 아래에는 물체가 아닌 손도 있다 (물체 6개가 contour 7개가 된다)
+- 사진마다 상자·원통 색을 흐리게 칠한 종이 조각 5장이 바닥에 붙어 있다. 높이가 없어 depth로는 contour가 안 되지만 컬러로는 물체처럼 보인다
   (D4 연습에서 모델이 이 종이를 낮은 점수로 찾아, SCORE_MIN을 바꾸면 잘못 찾는 수가 달라진다)
 실행: python 0_make_sample.py
 결과: captures/sample/floor_depth.tiff, captures/sample/color_000.png ~ color_007.png, captures/sample/depth_000.tiff ~ depth_007.tiff
-연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 덩어리, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)
+연습: python 2_crop_blobs.py sample → python 3_label_blobs.py sample → python 4_review_labels.py sample (연습 contour, 라벨, 점검 그림도 captures/sample 폴더 안에 만든다)
 D4 연습은 D4의 0_make_sample.py가 만드는 자체 연습 데이터를 쓴다: code/D4에서 python 0_make_sample.py → python 1_export_dataset.py sample → python 2_train_maskrcnn.py sample → python 3_evaluate.py sample (이 라벨을 읽고 결과는 code/D4/sample 폴더에 만든다)
 - 연습 사진은 captures/sample 폴더에만 만든다. 1_capture_shots.py로 실제로 찍은 captures의 사진과 blobs, labels, excluded, review 폴더는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
 - 강사는 captures 폴더의 사진과 code/D3의 blobs, labels, excluded, review를 보고 확인하므로 captures/sample은 확인 대상이 아니다.
@@ -53,7 +53,7 @@ HAND_MM = 24.0  # 손 윗면 높이
 # 일부러 넣는 경우: 사진 번호: [(이름, 중심, 각도)]
 FIXED = {
     6: [("상자", (300, 300), 0), ("판", (530, 300), 0)],  # 상자 오른쪽 끝(x=400)에 판 왼쪽 끝이 닿는다
-    # 상자 하나는 왼쪽 60 px가 화면 밖이다. 원통(높이 50 mm) 그림자 띠가 오른쪽 89 px라, 10 px 띄워 놓은 상자는 왼쪽 79 px가 가려지고 오른쪽 121 px만 덩어리로 잡힌다
+    # 상자 하나는 왼쪽 60 px가 화면 밖이다. 원통(높이 50 mm) 그림자 띠가 오른쪽 89 px라, 10 px 띄워 놓은 상자는 왼쪽 79 px가 가려지고 오른쪽 121 px만 contour로 잡힌다
     7: [("상자", (40, 500), 0), ("원통", (560, 700), 0), ("상자", (745, 700), 0)],
 }
 HAND_AT = {7: (1120, 790)}  # 사진 번호: 손 중심

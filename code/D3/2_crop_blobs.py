@@ -1,18 +1,18 @@
-"""D3 실습 3 — 찍은 사진마다 물체 덩어리를 찾아, 덩어리 하나를 npz 파일 하나로 잘라 저장한다.
+"""D3 실습 3 — 찍은 사진마다 물체 contour를 찾아, contour 하나를 npz 파일 하나로 잘라 저장한다.
 실행: python 2_crop_blobs.py   (code/D3 폴더에서. 같은 폴더의 find_objects.py를 가져온다)
-연습: python 2_crop_blobs.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 사진을 쓰고, 덩어리도 captures/sample/blobs에 저장한다)
-결과: blobs/s000_0.npz, blobs/s000_1.npz, ...  (s사진번호_덩어리번호)
+연습: python 2_crop_blobs.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 사진을 쓰고, contour도 captures/sample/blobs에 저장한다)
+결과: blobs/s000_0.npz, blobs/s000_1.npz, ...  (s사진번호_contour번호)
 - 이미 자른 사진은 건너뛴다. 사진을 더 찍은 뒤 다시 실행하면 새 사진만 자른다.
-- 덩어리 찾기는 find_objects.py(D2 완성본)를 그대로 쓴다. H_MIN, MIN_AREA는 그 파일 맨 위에서 고친다.
+- contour 찾기는 find_objects.py(D2 완성본)를 그대로 쓴다. H_MIN, MIN_AREA는 그 파일 맨 위에서 고친다.
 
 npz 파일 안에 든 것 (D3 3_label_blobs.py·4_review_labels.py와 D4 1_export_dataset.py가 읽는다):
   color       잘라 낸 컬러 (BGR, uint8)
   height      잘라 낸 높이 맵 (mm, float32, 빈 픽셀은 0)
-  mask        잘라 낸 덩어리 영역 (덩어리 255, 나머지 0)
+  mask        잘라 낸 contour 영역 (contour 255, 나머지 0)
   shot        사진 번호
   u, v, z, height_mm, angle, area   find_objects가 구한 값 (D2 물체 표와 같다)
   long_side, short_side             minAreaRect의 긴 변·짧은 변 (px)
-  edge        덩어리가 화면 가장자리에 닿았으면 True
+  edge        contour가 화면 가장자리에 닿았으면 True
 """
 
 import sys
@@ -23,14 +23,14 @@ import cv2
 import numpy as np
 
 from find_objects import find_objects
-from submit import OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
+from submit import OBJECTS_PER_SHOT, placed_count
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures와 blobs, labels, excluded는 건드리지 않는다
 SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
 WORK_DIR = SHOT_DIR if PRACTICE else Path(".")  # blobs, labels, excluded 폴더가 있는 곳
 OUT_DIR = WORK_DIR / "blobs"
-DONE_DIRS = [OUT_DIR, WORK_DIR / "labels", WORK_DIR / "excluded"]  # 라벨을 붙여 옮긴 덩어리도 이미 자른 것으로 본다
-MARGIN = 10  # px. 덩어리 둘레에 이만큼 더 잘라 둔다
+DONE_DIRS = [OUT_DIR, WORK_DIR / "labels", WORK_DIR / "excluded"]  # 라벨을 붙여 옮긴 contour도 이미 자른 것으로 본다
+MARGIN = 10  # px. contour 둘레에 이만큼 더 잘라 둔다
 
 
 def cropped_shots() -> set[str]:
@@ -39,20 +39,20 @@ def cropped_shots() -> set[str]:
 
 
 def report_mismatch() -> None:
-    """덩어리 수가 놓은 물체 수와 다른 사진 수와 그 사진 번호(앞 3장). 연습 사진은 놓은 수를 몰라 세지 않는다."""
+    """contour 수가 놓은 물체 수와 다른 사진 수와 그 사진 번호(앞 3장). 연습 사진은 놓은 수를 몰라 세지 않는다."""
     if PRACTICE:
         return
     if OBJECTS_PER_SHOT is None:
-        print("submit.py 맨 위 OBJECTS_PER_SHOT을 넣으면 덩어리 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
+        print("submit.py 맨 위 OBJECTS_PER_SHOT을 넣으면 contour 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
         return
     counts = Counter(p.name.split("_")[0] for d in DONE_DIRS for p in d.rglob("*.npz"))
     shots = sorted(p.stem.split("_")[1] for p in SHOT_DIR.glob("depth_*.tiff"))
-    diff = [s for s in shots if counts[f"s{s}"] != PLACED_EXCEPTIONS.get(int(s), OBJECTS_PER_SHOT)]
-    print(f"덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
+    diff = [s for s in shots if counts[f"s{s}"] != placed_count(int(s))]
+    print(f"contour 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
 
 
 def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray) -> int:
-    """사진 한 장의 덩어리를 모두 잘라 저장하고, 덩어리 수를 돌려준다."""
+    """사진 한 장의 contour를 모두 잘라 저장하고, contour 수를 돌려준다."""
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     height = np.where(valid, floor - depth, 0).astype(np.float32)
     objects, _ = find_objects(floor, depth)
@@ -108,9 +108,9 @@ def main() -> None:
             print(f"{shot}: 컬러·depth 파일이 없거나 크기가 다릅니다. 건너뜁니다.")
             continue
         n = crop_shot(shot, floor, depth, color)
-        print(f"{shot}: 덩어리 {n}개")
+        print(f"{shot}: contour {n}개")
         total += n
-    print(f"새로 자른 덩어리: {total}개 ({OUT_DIR.as_posix()} 폴더)")
+    print(f"새로 자른 contour: {total}개 ({OUT_DIR.as_posix()} 폴더)")
     if total == 0 and done:
         print(f"이미 자른 사진은 건너뜁니다. 빈칸이나 H_MIN을 고쳐 다시 자르려면 {OUT_DIR.as_posix()} 폴더를 지우고 다시 실행하세요.")
     report_mismatch()

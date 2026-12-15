@@ -222,7 +222,7 @@ python -c "import cv2, numpy as np, glob; [print(p, round(100 * (~(np.isfinite(d
 | 8 | 실물 측정 | — | 아래 「실물 측정: Z와 위치로 본 우리 물체」 | Z가 가장 작은·큰 물체 번호와 ΔZ가 가장 큰 칸의 물체 번호를 메모에 적었다 | 5 |
 | 9 | 세 장면 | — | 아래 「실물 측정: 세 장면의 같은 표」: 보관한 장면을 하나씩 꺼내 `2_pick_target.py` 실행 | 세 장면 모두 물체 표가 나왔다 | 9 |
 | 10 | 비교 표 | — | `python 7_keep_scene.py table` | `scenes/summary.csv`가 있고 표에 장면 3줄이 있다 | 3 |
-| 11 | 닿음 장면 | — | 닿음 장면을 꺼내 `3_check_with_depth.py` 실행 | 첫 줄에 `모델 물체 N개, depth 덩어리 M개`가 나오고 표에 `매칭 없음` 줄이 있다 | 5 |
+| 11 | 닿음 장면 | — | 닿음 장면을 꺼내 `3_check_with_depth.py` 실행 | 첫 줄에 `모델 물체 N개, depth contour M개`가 나오고 표에 `매칭 없음` 줄이 있다 | 5 |
 | 12 | 변형 | — | 빈칸 1에서 `valid`를 뺀 식으로 바꿔 실행하고 되돌리기 | 표의 Z가 nan이 된 것을 보고, 원래 식으로 되돌린 실행의 표가 처음과 같다 | 5 |
 | 13 | 체크포인트 확인 | — | `python submit.py` 실행, 강사가 조를 돌며 위 화면·파일 확인 | `python submit.py`의 「실습 2」 항목이 모두 「통과」다 | 3 |
 
@@ -236,7 +236,7 @@ python -c "import cv2, numpy as np, glob; [print(p, round(100 * (~(np.isfinite(d
 - `main()` (2_pick_target.py): 장면을 읽고 모델로 물체를 찾아 물체 표를 출력한다. `choose()`의 빈칸 2는 실습 3에서 채운다.
 - `region()` (3_check_with_depth.py): 윤곽선 안쪽을 채운 마스크를 만든다.
 - `iou()` (3_check_with_depth.py): 두 마스크가 겹친 정도를 0\~1로 낸다.
-- `main()` (3_check_with_depth.py): 모델 물체와 D2 depth 방식(find_objects)으로 찾은 depth 덩어리(D2·D3에서 바닥과의 높이 차로 찾은 물체 영역)를 IoU가 0.5를 넘으면 같은 물체로 짝지어 u, v, Z, 각도의 차이를 출력한다.
+- `main()` (3_check_with_depth.py): 모델 물체와 D2 depth 방식(find_objects)으로 찾은 depth contour(D2·D3에서 바닥과의 높이 차로 찾은 물체 영역)를 IoU가 0.5를 넘으면 같은 물체로 짝지어 u, v, Z, 각도의 차이를 출력한다.
 
 ### 순서
 
@@ -266,9 +266,9 @@ python 2_pick_target.py
 python 3_check_with_depth.py
 ```
 
-> 참고: 물체 둘이 서로 닿아 있으면 depth 덩어리는 하나로 나온다. 모델이 둘로 나눠 찾을지는 model.pt마다 다르다(연습 모델은 한쪽만 찾았다). 어느 쪽이든 첫 줄이 `모델 물체 N개, depth 덩어리 M개`에서 덩어리가 하나 적고, 닿은 상자는 표에서 `매칭 없음: depth로는 물체가 아닌 곳 (오검출이거나 H_MIN보다 낮은 물체)`(짝이 되는 depth 덩어리가 없다는 뜻)로 나오거나 IoU가 낮아진다. 이 「매칭 없음」은 오검출이 아니라 붙은 물체 때문이다. 물체 가장자리 사이를 20 mm 이상 떨어뜨려 놓고 다시 찍어 본다(D3 `find_objects.py`는 15 mm 안의 조각을 한 물체로 묶는다). 종이 조각처럼 높이가 없는 것을 모델이 물체로 찾아도 같은 「매칭 없음」이 나온다. 이때는 Z가 바닥 깊이(342\~374 mm)와 같고 `빈칸(%)`이 거의 0이다.
+> 참고: 물체 둘이 서로 닿아 있으면 depth contour는 하나로 나온다. 모델이 둘로 나눠 찾을지는 model.pt마다 다르다(연습 모델은 한쪽만 찾았다). 어느 쪽이든 첫 줄이 `모델 물체 N개, depth contour M개`에서 contour가 하나 적고, 닿은 상자는 표에서 `매칭 없음: depth로는 물체가 아닌 곳 (오검출이거나 H_MIN보다 낮은 물체)`(짝이 되는 depth contour가 없다는 뜻)로 나오거나 IoU가 낮아진다. 이 「매칭 없음」은 오검출이 아니라 붙은 물체 때문이다. 물체 가장자리 사이를 20 mm 이상 떨어뜨려 놓고 다시 찍어 본다(D3 `find_objects.py`는 15 mm 안의 조각을 한 물체로 묶는다). 종이 조각처럼 높이가 없는 것을 모델이 물체로 찾아도 같은 「매칭 없음」이 나온다. 이때는 Z가 바닥 깊이(342\~374 mm)와 같고 `빈칸(%)`이 거의 0이다.
 >
-> 참고: ΔZ는 0.1 mm 안이고 Δu, Δv는 대부분 수 px다. 사진 가운데에서 먼 물체는 옆면이 보여 모델 마스크가 윗면만 잡는 depth 덩어리보다 바깥쪽으로 넓어지므로 Δu, Δv가 커진다(연습 장면에서는 원통 하나가 Δu −29.7 px, IoU 0.58). 원통처럼 둥근 물체는 Δ각도가 0이든 ±45든 ±90이든 오류가 아니다(OpenCV 버전에 따라 값이 다르다. 정리 2).
+> 참고: ΔZ는 0.1 mm 안이고 Δu, Δv는 대부분 수 px다. 사진 가운데에서 먼 물체는 옆면이 보여 모델 마스크가 윗면만 잡는 depth contour보다 바깥쪽으로 넓어지므로 Δu, Δv가 커진다(연습 장면에서는 원통 하나가 Δu −29.7 px, IoU 0.58). 원통처럼 둥근 물체는 Δ각도가 0이든 ±45든 ±90이든 오류가 아니다(OpenCV 버전에 따라 값이 다르다. 정리 2).
 
 ### 실행 결과
 
@@ -291,7 +291,7 @@ python 3_check_with_depth.py
 연습 장면으로 실행한 `3_check_with_depth.py` 출력 예시:
 
 ```text
-모델 물체 9개, depth 덩어리 6개  (H_MIN=5.0 mm, MIN_AREA=500 px)
+모델 물체 9개, depth contour 6개  (H_MIN=5.0 mm, MIN_AREA=500 px)
  #  클래스   IoU     Δu     Δv  ΔZ(mm)  Δ각도(°)
  0      3  0.86   -3.7    1.4     0.0       2.2
  1      1  0.94   -1.3   -0.7    -0.0       0.3
@@ -334,11 +334,11 @@ python 7_keep_scene.py save 닿음
 python 7_keep_scene.py table
 ```
 
-3. 닿음 장면을 다시 꺼내 `python 3_check_with_depth.py`를 실행한다. 위 「참고」처럼 「매칭 없음」이 나오는지, 첫 줄의 depth 덩어리 수가 모델 물체 수보다 몇 개 적은지 본다.
+3. 닿음 장면을 다시 꺼내 `python 3_check_with_depth.py`를 실행한다. 위 「참고」처럼 「매칭 없음」이 나오는지, 첫 줄의 depth contour 수가 모델 물체 수보다 몇 개 적은지 본다.
 
 4. 2_pick_target.py의 빈칸 1에서 `valid`를 뺀 식(조각 안 조건만, `inside = region > 0`)으로 바꿔 기준 장면에 실행하고, 물체 표의 Z가 어떻게 되는지 본다. 끝나면 원래 식으로 되돌리고 기준 장면을 다시 실행해 표가 처음 것과 같은지 확인한다.
 
-> 교훈: 같은 코드도 물체가 붙어 있거나 가장자리에 있으면 표가 달라진다. 닿은 물체의 「매칭 없음」은 오검출이 아니라 depth 덩어리가 하나로 나오기 때문이다.
+> 교훈: 같은 코드도 물체가 붙어 있거나 가장자리에 있으면 표가 달라진다. 닿은 물체의 「매칭 없음」은 오검출이 아니라 depth contour가 하나로 나오기 때문이다.
 
 ## 실습 3. 빈칸 2 채우고 target.json 만들기 (13:25–14:25)
 
@@ -834,7 +834,7 @@ python 6_inject.py 어둡게@SCORE_MIN0.3
 | TARGET = N이 model.pt의 클래스에 없습니다 | 출력된 클래스 목록에서 목표 물체 번호를 골라 TARGET을 고친다 |
 | 목표 물체(클래스 …)가 없습니다 | 목표 물체가 장면에 있는지 본다. 있으면 미검출이므로 실습 4에서 실패 유형을 미검출로 센다 |
 | 제외: 클래스 … (마스크 안이 모두 빈 픽셀) | 그 물체 위 depth가 모두 빈 픽셀이다. 강사에게 알린다 |
-| 3_check_with_depth.py에 매칭 없음이 많다 | captures/floor_depth.tiff가 지금 작업대를 찍은 것인지 본다. 아니면 지우고 다시 찍는다. 물체끼리 닿아 있어도 한쪽이 매칭 없음이 되고 다른 쪽 IoU가 낮아진다(depth 덩어리가 하나로 나오기 때문). 가장자리 사이를 20 mm 이상 떨어뜨려 다시 찍는다. 종이 조각처럼 높이가 없는 것을 모델이 찾았을 때도 매칭 없음이다(Z가 바닥 깊이와 같다) |
+| 3_check_with_depth.py에 매칭 없음이 많다 | captures/floor_depth.tiff가 지금 작업대를 찍은 것인지 본다. 아니면 지우고 다시 찍는다. 물체끼리 닿아 있어도 한쪽이 매칭 없음이 되고 다른 쪽 IoU가 낮아진다(depth contour가 하나로 나오기 때문). 가장자리 사이를 20 mm 이상 떨어뜨려 다시 찍는다. 종이 조각처럼 높이가 없는 것을 모델이 찾았을 때도 매칭 없음이다(Z가 바닥 깊이와 같다) |
 | ModuleNotFoundError: No module named 'mecheye' (1_capture_scene.py) | MechEyeAPI를 깐 Python과 실행한 Python이 같은지 본다. 0. 준비의 설치 명령을 `python -m pip`로 다시 실행한다. D1에서 3.11을 새로 깔았으면 `py -3.11 -m pip install MechEyeAPI opencv-python numpy`, 실행도 `py -3.11 1_capture_scene.py`로 한다 |
 | 카메라 목록이 비어 있다 | D1 README 0-4 카메라 연결 확인. Mech-Eye Viewer가 아직 연결 중이면 끊는다 |
 | scenes/이름이 없다 (7_keep_scene.py load) | 먼저 `python 7_keep_scene.py save 이름`을 했는지. 이름은 기준, 닿음, 가장자리다. 폴더 이름에 한글이 있어 OpenCV로 직접 못 읽는다. 이 스크립트는 복사만 하므로 괜찮다 |

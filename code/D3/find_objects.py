@@ -1,7 +1,7 @@
 """D2 실습 3 3_find_objects.py의 완성본에 실제 장비에서 생기는 문제(depth 구멍, 끈)를 처리하는 추가 코드를 더한 파일이다. 2_crop_blobs.py가 이 파일의 find_objects 함수를 쓴다.
 
 H_MIN, MIN_AREA는 D2에서 우리 조가 맞춘 값으로 고친다. 그 아래 처리 크기 상수는 고치지 않는다.
-어두운 물체·반투명 물체는 depth가 비어 조각으로 나오므로 구멍을 메우고 가까운 조각을 묶는다. 서로 붙은 물체는 한 덩어리로 나온다.
+어두운 물체·반투명 물체는 depth가 비어 조각으로 나오므로 구멍을 메우고 가까운 조각을 묶는다. 서로 붙은 물체는 한 contour로 나온다.
 """
 
 import cv2
@@ -17,7 +17,7 @@ FX = 1811.6  # px. Mech-Eye NANO-GL 초점거리(intrinsics.json의 fx)
 CLOSE_MM = 12.0  # 이 크기까지 depth 구멍을 메운다 (작은 구멍 메우기, 닫기)
 CUT_MM = 13.5  # 이보다 가는 부분(끈)을 지운다 (작은 점 지우기, opening)
 GROUP_GAP_MM = 15.0  # 조각 가장자리 간격이 이보다 가까우면 한 물체로 묶는다. 연습 사진 물체 사이 가장자리 간격은 22 mm 넘게 띄웠으므로 15 mm보다 크게 바꾸면 연습 물체가 묶인다
-OBJ_MIN_H = 10.0  # mm. 덩어리 높이 중앙값이 이보다 낮으면 바닥에 깔린 끈이다
+OBJ_MIN_H = 3.0  # mm. contour 높이 중앙값이 이보다 낮으면 바닥에 깔린 종이나 끈이다 (가장 낮은 물체가 약 5 mm)
 # mm → px: px = mm × FX ÷ 카메라와 바닥 거리. 실습실 촬영에서 잰 홈 포즈 거리 355 mm에서 15 mm ≈ 77 px (실측 시험은 480 mm에서 30 mm = 113 px였다)
 
 
@@ -37,9 +37,9 @@ def long_side_angle(w: float, h: float, angle: float) -> float:
 
 
 def inside_larger(obj: dict, objects: list[dict]) -> bool:
-    """obj의 윤곽이 더 큰 덩어리의 볼록 껍질 안에 모두 들어가면 True. 볼록 껍질 = 윤곽을 모두 포함하는 가장 작은 다각형.
+    """obj의 윤곽이 더 큰 contour의 볼록 껍질 안에 모두 들어가면 True. 볼록 껍질 = 윤곽을 모두 포함하는 가장 작은 다각형.
 
-    윗면에 검은 라벨이 붙은 물체는 라벨 부분 depth가 비어, 라벨 안쪽이 따로 덩어리로 잡힌다.
+    윗면에 검은 라벨이 붙은 물체는 라벨 부분 depth가 비어, 라벨 안쪽이 따로 contour로 잡힌다.
     이런 조각은 큰 물체의 일부라서 물체 목록에서 뺀다.
     """
     for other in objects:
@@ -104,7 +104,7 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
         objects.append({
             "u": u,
             "v": v,
-            "z": float(np.median(depth[inside])),  # 중심 한 점 대신 덩어리 안 중앙값
+            "z": float(np.median(depth[inside])),  # 중심 한 점 대신 contour 안 중앙값
             "height": float(np.median(height[inside])),
             "angle": long_side_angle(w, h, angle),
             "area": area,

@@ -6,7 +6,7 @@ D1 5_capture_series.py처럼 번호를 붙여 저장하되 Enter를 누를 때�
 결과: captures/floor_depth.tiff (처음 한 번), captures/color_000.png, captures/depth_000.tiff, ...
 - 촬영은 조에서 노트북 한 대로만 한다. 노트북마다 찍으면 사진 번호가 겹친다.
 - 다시 실행하면 이어지는 번호로 찍는다.
-- 한 장을 찍는 데 약 7초 걸린다(실습실 측정 6.6초). 그동안 손이 작업대에 있으면 손이 덩어리로 잡힌다.
+- 한 장을 찍는 데 약 7초 걸린다(실습실 측정 6.6초). 그동안 손이 작업대에 있으면 손이 contour로 잡힌다.
 """
 
 from pathlib import Path
@@ -22,7 +22,7 @@ FLOOR = SAVE_DIR / "floor_depth.tiff"
 
 def capture(camera: Camera):
     """컬러와 depth를 한 번 찍는다. 한 번에 약 7초 걸린다. 실패하면 None."""
-    print("촬영 중 (약 7초). 저장 줄이 나올 때까지 작업대에서 손을 떼고 물체를 건드리지 않는다")  # 손이 찍히면 덩어리로 잡힌다
+    print("촬영 중 (약 7초). 저장 줄이 나올 때까지 작업대에서 손을 떼고 물체를 건드리지 않는다")  # 손이 찍히면 contour로 잡힌다
     frame = Frame2DAnd3D()
     status = camera.capture_2d_and_3d(frame)
     if not status.is_ok():
