@@ -42,7 +42,7 @@ def main() -> None:
     for h in CANDIDATES:
         counts = count_objects(floor, depths, h)
         # TODO(빈칸): 덩어리 수 n이 그 사진에 놓은 물체 수 want와 같은 사진을 센다.
-        matches = sum(1 for n, want in zip(counts, placed) if ____)
+        matches = sum(1 for n, want in zip(counts, placed) if n==want)
         table.append((h, matches))
         print(f"H_MIN {h:4.1f} mm: 맞은 사진 {matches:2d}장 / {len(paths)}장  {'#' * matches}")
 
@@ -52,7 +52,7 @@ def main() -> None:
     if plateau != [h for h in CANDIDATES if lo <= h <= hi]:
         print("주의: 맞은 수가 가장 많은 H_MIN이 이어져 있지 않습니다. 가운데 값이 구간 밖일 수 있으니 표를 보고 직접 고르세요.")
     # TODO(빈칸): 구간의 가운데를 H_MIN으로 정한다 (t05와 같은 식).
-    h_min = ____
+    h_min = (plateau[0]+plateau[-1])/2
     h_min = round(h_min * 2) / 2  # 0.5 mm 단위
     lowest = min(CLASS_HEIGHT_MM.values()) if CLASS_HEIGHT_MM else None
     print(f"\n맞은 사진이 가장 많은 구간: {lo:.1f} ~ {hi:.1f} mm ({best}장 / {len(paths)}장). 고른 H_MIN: {h_min:.1f} mm (지금 find_objects.py: {before:.1f} mm)")

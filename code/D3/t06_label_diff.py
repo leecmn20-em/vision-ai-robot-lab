@@ -15,5 +15,5 @@ for i in range(len(mine)):
         differ.append(i)
 print(f"다른 덩어리: {differ}")
 # TODO(빈칸): 일치율 po = 같게 붙인 수 ÷ 전체. 다른 덩어리 수는 len(differ), 전체는 len(mine)이다.
-po = ____
+po = 1.0-len(differ)/len(mine)
 print(f"일치율 po: {po:.2f}")

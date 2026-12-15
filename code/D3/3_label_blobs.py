@@ -18,8 +18,8 @@ import numpy as np
 
 # TODO(고치기): 라벨 기준서의 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
 CLASSES = {
-    1: "____",
-    2: "____",
+    1: "전담",
+    2: "박스",
 }
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 blobs, labels, excluded는 건드리지 않는다

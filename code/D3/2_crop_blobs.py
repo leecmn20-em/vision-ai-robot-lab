@@ -64,7 +64,7 @@ def crop_shot(shot: str, floor: np.ndarray, depth: np.ndarray, color: np.ndarray
         region = np.zeros(depth.shape, np.uint8)
         cv2.drawContours(region, [o["contour"]], -1, 255, cv2.FILLED)
         # TODO(빈칸): color에서 x0~x1, y0~y1 사각형만 잘라 낸다. 영상은 [행(y), 열(x)] 순서로 가리킨다.
-        color_crop = color[y0:y1+1, x0:x0+1]
+        color_crop = color[y0:y1, x0:x1]
         if color_crop.shape[:2] != region[y0:y1, x0:x1].shape:
             for stale in OUT_DIR.glob(f"{shot}_*.npz"):  # 잘못 잘린 파일이 남으면 다음 실행이 이 사진을 이미 자른 것으로 보고 건너뛴다
                 stale.unlink()

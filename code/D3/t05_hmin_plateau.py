@@ -13,5 +13,5 @@ plateau = [h for h, m in table if m == best]  # 맞은 수가 최댓값인 H_MIN
 print(f"맞은 사진 수 최댓값: {best}장")
 print(f"그 구간: {plateau[0]} ~ {plateau[-1]} mm")
 # TODO(빈칸): 구간의 가운데 값을 구한다. 양 끝 값은 plateau[0], plateau[-1]이다.
-mid = ____
+mid = (plateau[0]+plateau[-1])/2
 print(f"고른 H_MIN: {mid} mm")
