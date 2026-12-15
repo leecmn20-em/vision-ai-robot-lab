@@ -1,0 +1,211 @@
+# -*- coding: utf-8 -*-
+# pyproject.toml + uv.lock 에서 뽑은 고정 버전 목록. Python 3.11 (64비트) 전용.
+# mecheyeapi 2.6.0 은 Windows 에서 Python 3.11 까지만 휠을 제공한다.
+#
+#   py -3.11 -m venv .venv
+#   .venv\Scripts\Activate.ps1
+#   python -m pip install -r requirements.txt
+#
+# D4 이후에 쓰는 torch / torchvision 은 GPU(CUDA)에 맞춰 따로 설치한다(code/D4/README.md 실습 1).
+#   python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+#   아래에 적어두었으니 확인해본다
+#
+# "via vision-ai-robot-lab" 이 붙은 것이 직접 의존성이고, 나머지는 딸려 오는 패키지다.
+
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   starlette
+asttokens==3.0.2
+    # via stack-data
+attrs==26.1.0
+    # via
+    #   jsonschema
+    #   referencing
+blinker==1.9.0
+    # via flask
+certifi==2026.11.20
+    # via requests
+charset-normalizer==3.5.3
+    # via requests
+click==8.5.1
+    # via
+    #   flask
+    #   uvicorn
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via ipython
+comm==0.2.3
+    # via
+    #   dash
+    #   ipywidgets
+configargparse==1.10.2
+    # via open3d
+dash==4.5.2
+    # via open3d
+executing==2.3.0
+    # via stack-data
+fastapi==0.165.2
+    # via vision-ai-robot-lab
+fastjsonschema==2.22.3
+    # via nbformat
+flask==3.1.3
+    # via
+    #   dash
+    #   open3d
+h11==0.16.0
+    # via uvicorn
+idna==3.21
+    # via
+    #   anyio
+    #   requests
+importlib-metadata==10.2.0
+    # via dash
+ipython==9.19.1
+    # via ipywidgets
+ipython-pygments-lexers==1.2.0
+    # via ipython
+ipywidgets==8.1.9
+    # via open3d
+itsdangerous==2.2.0
+    # via flask
+janus==2.1.1
+    # via dash
+jedi==0.20.1
+    # via ipython
+jinja2==3.1.6
+    # via flask
+jsonschema==4.26.0
+    # via nbformat
+jsonschema-specifications==2025.9.1
+    # via jsonschema
+jupyter-core==5.9.1
+    # via nbformat
+jupyterlab-widgets==3.0.17
+    # via ipywidgets
+lazy-importer==0.1.0
+    # via importlib-metadata
+markupsafe==3.0.4
+    # via
+    #   flask
+    #   jinja2
+    #   werkzeug
+matplotlib-inline==0.2.2
+    # via ipython
+mecheyeapi==2.6.0
+    # via vision-ai-robot-lab
+narwhals==2.30.0
+    # via plotly
+nbformat==5.11.1
+    # via open3d
+nest-asyncio==1.6.0
+    # via dash
+numpy==2.4.6
+    # via
+    #   mecheyeapi
+    #   open3d
+    #   opencv-python
+    #   vision-ai-robot-lab
+open3d==0.20.0
+    # via vision-ai-robot-lab
+opencv-python==5.1.0.95
+    # via vision-ai-robot-lab
+opentelemetry-api==1.46.1
+    # via fastapi
+packaging==26.4
+    # via plotly
+parso==0.8.7
+    # via jedi
+pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via ipython
+platformdirs==4.14.9
+    # via jupyter-core
+plotly==7.2.0
+    # via dash
+prompt-toolkit==3.0.53
+    # via ipython
+psutil==7.2.2 ; sys_platform != 'android' and sys_platform != 'cygwin' and sys_platform != 'emscripten'
+    # via ipython
+ptyprocess==0.7.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via pexpect
+pure-eval==0.2.4
+    # via stack-data
+pydantic==2.14.4
+    # via
+    #   dash
+    #   fastapi
+pydantic-core==2.50.5
+    # via pydantic
+pygments==2.21.0
+    # via
+    #   ipython
+    #   ipython-pygments-lexers
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
+requests==2.34.2
+    # via
+    #   dash
+    #   vision-ai-robot-lab
+retrying==1.4.2
+    # via dash
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+# torch 가 setuptools<82 를 요구해서 uv.lock(84.2.1)보다 낮춰 고정한다.
+setuptools==78.1.0
+    # via dash
+stack-data==0.6.3
+    # via ipython
+starlette==1.10.0
+    # via fastapi
+traitlets==5.16.1
+    # via
+    #   ipython
+    #   ipywidgets
+    #   jupyter-core
+    #   matplotlib-inline
+    #   nbformat
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   dash
+    #   fastapi
+    #   ipython
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   referencing
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+urllib3==2.8.0
+    # via requests
+uvicorn==0.55.0
+    # via vision-ai-robot-lab
+wcwidth==0.9.6
+    # via prompt-toolkit
+websockets==17.4
+    # via vision-ai-robot-lab
+werkzeug==3.1.9
+    # via
+    #   dash
+    #   flask
+    #   open3d
+widgetsnbextension==4.0.16
+    # via ipywidgets
+zipp==4.1.2
+    # via importlib-metadata
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+    # pytorch
+    # check CUDA version first
