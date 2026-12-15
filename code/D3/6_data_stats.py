@@ -32,13 +32,13 @@ def zone_of(u: float, v: float, cols: int, rows: int) -> int:
     col = min(int(u * 3 // cols), 2)  # 0, 1, 2: 왼쪽, 가운데, 오른쪽
     row = min(int(v * 3 // rows), 2)  # 0, 1, 2: 위, 가운데, 아래
     # TODO(빈칸 1): 구역 번호. 한 줄에 3칸이므로 아래로 한 줄 내려갈 때마다 3이 커진다 (t07과 같은 줄).
-    return ____
+    return row*3+col
 
 
 def angle_bin(angle: float) -> int:
     """각도(−90°~90°)가 30° 칸 6개 가운데 몇 번인가. −90°는 0번, 0°는 3번이다."""
     # TODO(빈칸 2): 각도에 90을 더해 0~180으로 만들고 30으로 나눈 몫 (t08과 같은 식. t08의 a가 여기서는 angle이다).
-    k = ____
+    k = (angle+90)//30
     return int(k) % 6  # 각도가 소수라 몫도 3.0처럼 소수로 나온다. 정수로 바꾸고, 90°(몫 6)는 0번 칸으로 보낸다
 
 
@@ -46,7 +46,7 @@ def separation(a: list[float], b: list[float]) -> float:
     """두 클래스 높이의 분리도 d. 표준편차는 두 클래스의 것을 합쳐 쓴다."""
     sigma = math.sqrt((np.var(a) + np.var(b)) / 2)
     # TODO(빈칸 3): 평균 차이를 표준편차 sigma로 나눈다. 어느 쪽이 높든 d는 0보다 크다 (t09와 같은 줄).
-    return ____ if sigma else math.inf
+    return np.abs((np.mean(a)-np.mean(b))/sigma) if sigma else math.inf
 
 
 def load_blobs() -> dict[str, list[dict]]:
@@ -106,7 +106,7 @@ def main() -> None:
     print(f"D4에 쓸 contour {len(everything)}개 (사진 {len({b['shot'] for b in everything})}장)")
     print("1. 클래스마다 개수:", ", ".join(f"{n} {c}개" for n, c in counts.items()))
     # TODO(빈칸 4): 치우침 = 가장 많은 클래스의 개수 ÷ 가장 적은 클래스의 개수. 1이면 고르다 (t10과 같은 줄).
-    imbalance = ____ if min(counts.values()) else math.inf
+    imbalance = max(counts.values())/min(counts.values()) if min(counts.values()) else math.inf
     print(f"   치우침(가장 많은 ÷ 가장 적은): {imbalance:.2f}")
 
     zones = [0] * 9

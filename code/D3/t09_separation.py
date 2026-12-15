@@ -15,7 +15,7 @@ lid = [13.2, 14.5, 12.4, 15.1, 13.8]  # 뚜껑 contour 높이 (mm)
 def separation(a, b):
     sigma = math.sqrt((np.var(a) + np.var(b)) / 2)  # 두 클래스의 흩어진 정도를 합친 표준편차
     # TODO(빈칸): d = 두 평균의 차이 ÷ sigma. 어느 쪽이 높든 0보다 크게 나오도록 abs()로 감싼다.
-    return ____
+    return np.abs((np.mean(a)-np.mean(b))/sigma)
 
 
 print(f"상자 / 판: d = {separation(box, plate):.1f}")

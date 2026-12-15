@@ -10,6 +10,6 @@ for u, v in centers:
     col = min(u * 3 // cols, 2)  # 0, 1, 2: 왼쪽, 가운데, 오른쪽
     row = min(v * 3 // rows, 2)  # 0, 1, 2: 위, 가운데, 아래
     # TODO(빈칸): 구역 번호. 왼쪽 위가 0, 오른쪽 위가 2, 왼쪽 가운데가 3, 오른쪽 아래가 8이다.
-    zone = ____
+    zone = row*3 + col
     print(f"중심 ({u}, {v}) → 열 {col}, 행 {row}, 구역 {zone}")
 print("구역 번호가 0 1 5 4 6 8 순서로 나오면 맞다")

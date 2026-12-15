@@ -31,7 +31,7 @@ import find_objects as fo
 import robot_view as rv
 
 # 칠판의 우리 조 로봇 IP. 예: "192.168.3.10"
-ROBOT_IP = None
+ROBOT_IP = "192.168.3.10"
 
 STEP_MAX_MM = 50.0  # 한 번에 가는 거리 상한
 RANGE_MAX_MM = 100.0  # 처음 자리에서 떨어질 수 있는 거리 상한
