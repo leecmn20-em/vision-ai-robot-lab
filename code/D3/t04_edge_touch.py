@@ -13,5 +13,5 @@ boxes = {  # 이름: (x, y, w, h)
 
 for name, (x, y, w, h) in boxes.items():
     # TODO(빈칸): 왼쪽(x)·위(y)가 0인 경우는 적혀 있다. 오른쪽(x + w)이 cols, 아래(y + h)가 rows와 같은 경우를 or로 잇는다.
-    edge = x == 0 or y == 0 or ____
+    edge = x == 0 or y == 0 or (x+w)==cols or (y+h)==rows
     print(f"{name}: {edge}")

@@ -11,7 +11,7 @@ per_shot = 5  # 한 장에 놓는 물체 수
 need = classes * per_class
 
 # TODO(빈칸): need개를 per_shot개씩 나눈 값(/). math.ceil이 소수를 올려서, 남는 물체가 있으면 한 장 더 찍는 장수가 된다.
-shots = math.ceil(____)
+shots = math.ceil(need/per_shot)
 print("모을 덩어리:", need)
 print("필요한 장수:", shots)
 print("놓는 자리 수:", shots * per_shot)

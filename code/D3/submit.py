@@ -16,17 +16,17 @@ from pathlib import Path
 import numpy as np
 
 # 오늘 아침: 칠판의 클래스 수 (개)
-CLASS_COUNT = None
+CLASS_COUNT = 2
 # 오늘 아침: 칠판의 클래스마다 모을 목표 덩어리 수 (개)
-TARGET_PER_CLASS = None
+TARGET_PER_CLASS = 1
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
-CLASS_HEIGHT_MM = {}
+CLASS_HEIGHT_MM = {1: 80, 2: 45}
 # 실습 1: 높이 말고 클래스를 구별할 단서. {클래스 번호: "단서"}, 예: {1: "빨간색, 네모", 2: "파란색, 동그라미"}
-CLASS_CUE = {}
+CLASS_CUE = {1: "전담", 2: "박스"}
 # 실습 1: 제외 규칙에 더한 우리 조 규칙 (없으면 비워 둔다). 문자열 목록, 예: ["높이 20 mm 아래 피규어 조각"]
 EXTRA_RULES = []
 # 실습 2: 한 장에 놓은 물체 수 (개)
-OBJECTS_PER_SHOT = None
+OBJECTS_PER_SHOT = 2
 # 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
 PLACED_EXCEPTIONS = {}
 # 실습 2: 줄자로 잰, D5에서 물체를 놓을 범위의 가로 (mm)
