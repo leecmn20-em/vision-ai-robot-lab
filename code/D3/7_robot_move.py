@@ -42,6 +42,7 @@ CLEAR_MM = 200.0  # 목표 자리에서 카메라와 가장 높은 물체 사이
 TOL_MM = 1.0  # 허용 범위의 여유
 TURN_STEP_MAX_DEG = 10.0  # 한 번에 돌리는 각도 상한 (rx, ry, rz 각각)
 TURN_RANGE_MAX_DEG = 20.0  # 처음 자세에서 돌릴 수 있는 각도 상한
+TURN_MIN_DEG = 0.5  # 지금 자세와 목표 자세가 이보다 적게 다르면 자세를 돌리는 이동으로 보지 않는다 (로봇이 알려 주는 자세의 흔들림)
 KEY_STEP_MM = 5.0  # 방향키를 한 번 누를 때 가는 거리
 JOINT_SPEED_DEG_S = 5.0  # 관절 이동 속도 (°/s)
 JOINT_MAX_DEG = 45.0  # 관절 이동으로 한 번에 돌릴 수 있는 관절 각도 상한
@@ -50,7 +51,10 @@ DEMO_REAL_OFFSET_MM = (0.0, 50.0, 0.0)  # 실습실 로봇의 demo에서 처음 
 PLAN_MAX = 8  # plan에 넣을 수 있는 경유점 수
 SINGULAR_DEG = 15.0  # 관절 3이나 관절 5가 특이점 자세(0°, 180°)에서 이 각도 안에 들면 그 경로로 가지 않는다
 SLIP_MM = 0.1  # 로봇이 멈춘 자리가 목표 자리와 이만큼 달라도 거리 상한에 걸리지 않게 두는 여유
+JOINT_FAST_DEG_S = 20.0  # 직선 이동 중에 관절이 이보다 빨리 돌 것 같으면 이동 속도를 낮춘다. 로봇의 관절 속도 제한에 걸려 서는 것을 막는다
+SLOW_MAX_S = 12.0  # 속도를 낮춰도 한 번 이동이 이 시간을 넘으면 가지 않는다 (TIMEOUT_S보다 짧게 둔다)
 REAL_EXTRA = True  # 실습실 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
+SIM_WINDOW = True  # 시뮬레이션 창이 멈추거나 「응답 없음」이 되는 노트북은 False로 바꾼다. 창만 안 뜨고 검사와 출력은 그대로다. keys는 못 쓴다
 VIEW = None  # 시뮬레이션 창(robot_view.Preview). main()에서 만든다. open3d가 없으면 None인 채로 둔다
 
 ARGS = sys.argv[1:]
@@ -119,6 +123,7 @@ def open_view():
     if importlib.util.find_spec("open3d") is None:
         print("open3d가 없어 시뮬레이션 창을 띄우지 않습니다(설치: python -m pip install open3d).")
         return None
+    rv.SHOW = SIM_WINDOW
     return rv.Preview(REAL or CHECK)
 
 
@@ -204,10 +209,10 @@ def why_not_turn(first, now, target) -> str | None:
         return None
     if REAL and not REAL_EXTRA:
         return "실습실 로봇에서는 자세를 돌리지 않습니다. 숫자 셋(dx dy dz)만 입력하세요."
-    if step > TURN_STEP_MAX_DEG:
+    if step > TURN_STEP_MAX_DEG + TURN_MIN_DEG:
         return f"한 번에 돌리는 각도가 {step:.1f}°입니다. {TURN_STEP_MAX_DEG:g}° 이하로 줄이세요."
     away = turned(first, target)
-    if away > TURN_RANGE_MAX_DEG:
+    if away > TURN_RANGE_MAX_DEG + TURN_MIN_DEG:
         return f"목표 자세가 처음 자세에서 {away:.1f}° 돕니다. 처음 자세에서 {TURN_RANGE_MAX_DEG:g}° 안에서만 돌립니다."
     return None
 
@@ -245,20 +250,85 @@ def limits_between(now, target):
 def move(robot, target, show: bool = True) -> bool:
     """지금 자리에서 target으로 한 번 간다. 먼저 화면 속 로봇으로 보여 주고(show), 실습실 로봇은 확인을 받는다. 취소하면 False."""
     now = robot.tool_pose()
+    if turned(now, target) > TURN_MIN_DEG and (REAL or VIEW):
+        return turn_move(robot, now, target, show)
     step = math.dist(xyz(now), xyz(target))
     turn = f", 자세 ({', '.join(f'{a:.1f}' for a in target.rotation_deg)})°" if turned(now, target) else ""
-    print(f"목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}{turn}, 가는 거리 {step:.1f} mm, 예상 {step / SPEED_MM_S:.1f} s")
+    speed = speed_for(robot, now, target)
+    print(f"목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}{turn}, 가는 거리 {step:.1f} mm, 예상 {step / speed:.1f} s")
+    if speed < SPEED_MM_S:
+        print(f"관절이 빨리 도는 길이라 속도를 {speed:.1f} mm/s로 낮춥니다(관절 속도 {JOINT_FAST_DEG_S:g} °/s 이하).")
     if show and VIEW:
         VIEW.show_line(robot, target, "시뮬레이션: 지금 자리에서 목표 자리까지 직선 이동")
     if REAL and not confirmed():
         print("취소했습니다. 로봇은 움직이지 않았습니다.")
         return False
     began = time.monotonic()
-    rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
+    rio.move_to(robot, limits_between(now, target), target, speed)
     took = time.monotonic() - began
     now = robot.tool_pose()
     print(f"도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 걸린 시간 {took:.1f} s")
     return True
+
+def turn_plan(robot, now, target):
+    """자세가 바뀌는 이동을 둘로 나눈 계획. 계산하지 못하면 None(화면 속 로봇을 못 쓰거나 팔이 닿지 않는다).
+
+    (자세는 그대로 두고 자리만 옮긴 곳, 거기까지의 직선 이동 속도 mm/s, 자세를 돌린 뒤의 관절값 °, 가장 많이 도는 관절 번호, 그 각도 °)"""
+    moved = rio.Pose(target.x_mm, target.y_mm, target.z_mm, now.rotation_deg)
+    found = VIEW.plan_paths(robot, [moved, target], tell=False) if VIEW else None
+    if not found or not found[2]:
+        return None
+    straight, turning = found[0]
+    turn = np.abs(np.array(turning[-1]) - np.array(turning[0]))
+    return moved, speed_on(straight, math.dist(xyz(now), xyz(moved))), tuple(float(a) for a in turning[-1]), int(turn.argmax()) + 1, float(turn.max())
+
+
+def turn_run(robot, now, target, plan) -> bool:
+    """turn_move의 이동. 실습실 로봇은 자리를 직선 이동으로 옮긴 뒤 자세를 관절 이동으로 돌린다. 자세를 돌리지 못하면 False."""
+    moved, speed, goal, _, _ = plan
+    if not REAL:  # 연습 로봇은 관절 이동으로 자세를 바꾸지 못한다. 한 번에 옮긴다
+        rio.move_to(robot, limits_between(now, target), target, speed)
+        return True
+    if math.dist(xyz(now), xyz(moved)) > 0:
+        rio.move_to(robot, limits_between(now, moved), moved, speed)
+        plan = turn_plan(robot, robot.tool_pose(), target)  # 로봇이 실제로 멈춘 자리에서 다시 계산한다
+        if plan is None or plan[4] > JOINT_MAX_DEG:
+            print("자리는 옮겼지만 자세는 돌리지 않았습니다. 돌린 뒤의 관절값을 다시 계산하지 못했습니다.")
+            return False
+        goal = plan[2]
+    rio.move_joints(robot, limits_between(moved, target), goal, JOINT_SPEED_DEG_S)
+    return True
+
+
+def turn_move(robot, now, target, show: bool) -> bool:
+    """자세가 바뀌는 이동. 자리는 직선 이동으로 옮기고, 자세는 관절 이동으로 천천히 돌린다. 움직이지 않았으면 False.
+
+    직선 이동 명령의 속도(mm/s)는 자세가 도는 속도를 정하지 못한다. 관절 이동은 속도를 °/s로 정한다."""
+    plan = turn_plan(robot, now, target)
+    if plan is None:
+        print("움직이지 않습니다. 자세를 돌린 뒤의 관절값을 계산하지 못했습니다(모델이 이 로봇과 맞지 않거나 팔이 닿지 않는 자세). 자세 돌리기는 이 계산이 있어야 합니다.")
+        return False
+    moved, speed, _, joint, most = plan
+    if most > JOINT_MAX_DEG:
+        print(f"움직이지 않습니다. 자세를 돌리려면 관절 {joint}의 값이 {most:.1f}° 바뀌어야 합니다. {JOINT_MAX_DEG:g}° 이하일 때만 돌립니다.")
+        return False
+    step = math.dist(xyz(now), xyz(moved))
+    pose = f"자세 ({', '.join(f'{a:.1f}' for a in target.rotation_deg)})°"
+    print(f"목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}, {pose}, 가는 거리 {step:.1f} mm, 예상 {step / speed + most / JOINT_SPEED_DEG_S:.1f} s")
+    print(f"자세는 관절 이동으로 천천히 돌립니다. 가장 많이 도는 관절 {joint}: {most:.1f}°, 속도 {JOINT_SPEED_DEG_S:g} °/s")
+    if show and VIEW:
+        VIEW.show_line(robot, target, "시뮬레이션: 지금 자리에서 목표 자리까지")
+    if REAL and not confirmed():
+        print("취소했습니다. 로봇은 움직이지 않았습니다.")
+        return False
+    began = time.monotonic()
+    done = turn_run(robot, now, target, plan)
+    took = time.monotonic() - began
+    now = robot.tool_pose()
+    print(f"도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 자세 ({', '.join(f'{a:.1f}' for a in now.rotation_deg)})°, 걸린 시간 {took:.1f} s")
+    if REAL and done:
+        print(f"목표와의 차이: 자리 {math.dist(xyz(now), xyz(target)):.2f} mm, 자세 {turned(now, target):.2f}°")
+    return done
 
 
 def away_from(first, now) -> str | None:
@@ -355,13 +425,13 @@ def key_drive(robot, first, room: float) -> None:
         if reason:
             print(f"움직이지 않습니다. {reason}")
             return None
-        planned[:] = [now, target]
         found = VIEW.line_path(robot, target)
+        planned[:] = [now, target, speed_on(found[0], KEY_STEP_MM) if found else SPEED_MM_S]
         return found[0] if found else []
 
     def act() -> None:
-        now, target = planned
-        rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
+        now, target, speed = planned
+        rio.move_to(robot, limits_between(now, target), target, speed)
 
     VIEW.drive(robot, plan, act, f"방향키 한 번에 {KEY_STEP_MM:g} mm: 좌우 = X, 위아래 = Y, PageUp PageDown = Z")
 
@@ -512,7 +582,7 @@ def read_waypoints(first, now, room: float) -> list:
             continue
         before = targets[-1] if targets else now
         target = pose_at(before, *offset)
-        reason = why_not(first, before, target, room)
+        reason = "plan에서는 자세를 돌리지 않습니다. 숫자 셋(dx dy dz)만 입력하세요." if turned(before, target) else why_not(first, before, target, room)
         if reason:
             print(f"이 경유점은 넣지 않습니다. {reason}")
             continue
@@ -528,8 +598,22 @@ def joint_text(path) -> tuple[str, float]:
     return f", 가장 많이 도는 관절 {most + 1}: {turns[most]:.1f}°, 특이점 여유 팔꿈치 {elbow:.0f}° 손목 {wrist:.0f}°", min(elbow, wrist)
 
 
+def speed_on(path, step: float) -> float:
+    """관절값 목록 path를 따라 step mm 갈 때 쓸 속도(mm/s). 관절이 JOINT_FAST_DEG_S보다 빨리 돌지 않게 SPEED_MM_S에서 낮춘다."""
+    per_mm = rv.turn_per_mm(path, step)
+    return min(SPEED_MM_S, JOINT_FAST_DEG_S / per_mm) if per_mm > 0 else SPEED_MM_S
+
+
+def speed_for(robot, now, target) -> float:
+    """지금 자리에서 target까지 직선 이동할 속도(mm/s). 화면 속 로봇을 못 쓰면 SPEED_MM_S 그대로다."""
+    found = VIEW.plan_paths(robot, [target], tell=False) if VIEW else None
+    if not found or not found[2]:
+        return SPEED_MM_S
+    return speed_on(found[0][0], math.dist(xyz(now), xyz(target)))
+
+
 def why_not_arm(robot, target) -> str | None:
-    """화면 속 로봇으로 따져, target까지 곧게 가면 안 되는 이유(팔이 닿지 않는다, 특이점에 가깝다). 가도 되거나 화면 속 로봇을 못 쓰면 None."""
+    """화면 속 로봇으로 따져, target까지 곧게 가면 안 되는 이유(팔이 닿지 않는다, 특이점에 가깝다, 관절이 너무 빨리 돈다). 가도 되거나 화면 속 로봇을 못 쓰면 None."""
     found = VIEW.plan_paths(robot, [target], tell=False) if VIEW else None
     if found is None:
         return None
@@ -538,20 +622,25 @@ def why_not_arm(robot, target) -> str | None:
     margin = joint_text(found[0][0])[1]
     if margin < SINGULAR_DEG:
         return f"그 자리로 가는 길에서 특이점 여유가 {margin:.1f}°로 {SINGULAR_DEG:g}°보다 작습니다(팔이 거의 다 펴지거나 손목의 두 축이 나란해지는 자세)."
+    step = math.dist(xyz(robot.tool_pose()), xyz(target))
+    if step / speed_on(found[0][0], step) > SLOW_MAX_S:
+        return f"그 자리로 가는 길에서 관절이 너무 빨리 돕니다. 관절 속도를 {JOINT_FAST_DEG_S:g} °/s 이하로 낮추면 {SLOW_MAX_S:g} s 안에 가지 못합니다. 거리를 줄이거나 다른 방향으로 가세요."
     return None
 
 
 def plan_table(now, targets, found) -> bool:
     """구간마다 한 줄씩 출력하고, 이 경로로 가도 되는지 판단한다. found는 VIEW.plan_paths()의 결과다(화면 속 로봇을 못 쓰면 None)."""
     paths, _, done = found or ([], None, True)
-    margin, total = 90.0, 0.0
+    margin, total, seconds, longest = 90.0, 0.0, 0.0, 0.0
     for i, target in enumerate(targets):
         step = math.dist(xyz(now), xyz(target))
         text, least = joint_text(paths[i]) if i < len(paths) else ("", 90.0)
-        print(f"구간 {i + 1}: 목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}, 가는 거리 {step:.1f} mm, 예상 {step / SPEED_MM_S:.1f} s{text}")
-        margin, total, now = min(margin, least), total + step, target
+        speed = speed_on(paths[i], step) if i < len(paths) else SPEED_MM_S
+        slow = f", 속도 {speed:.1f} mm/s로 낮춤" if speed < SPEED_MM_S else ""
+        print(f"구간 {i + 1}: 목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}, 가는 거리 {step:.1f} mm, 예상 {step / speed:.1f} s{slow}{text}")
+        margin, total, seconds, longest, now = min(margin, least), total + step, seconds + step / speed, max(longest, step / speed), target
     if found is None:
-        print(f"판단: 화면 속 로봇을 쓸 수 없어 관절 계산과 특이점 판단은 하지 않았습니다. 모두 {total:.1f} mm, 예상 {total / SPEED_MM_S:.1f} s")
+        print(f"판단: 화면 속 로봇을 쓸 수 없어 관절 계산과 특이점 판단은 하지 않았습니다. 모두 {total:.1f} mm, 예상 {seconds:.1f} s")
         return True
     if not done:
         reached = math.dist(*(rv.link_frames(VIEW.dh, paths[-1][k])[6][:3, 3] for k in (0, -1)))
@@ -560,7 +649,10 @@ def plan_table(now, targets, found) -> bool:
     if margin < SINGULAR_DEG:
         print(f"판단: 특이점 여유가 {margin:.1f}°로 {SINGULAR_DEG:g}°보다 작습니다. 특이점에 가까워 이 경로로 가지 않습니다.")
         return False
-    print(f"판단: 구간 {len(targets)}개 모두 통과. 모두 {total:.1f} mm, 예상 {total / SPEED_MM_S:.1f} s, 특이점 여유 {margin:.0f}° (기준 {SINGULAR_DEG:g}° 이상)")
+    if longest > SLOW_MAX_S:
+        print(f"판단: 관절 속도를 {JOINT_FAST_DEG_S:g} °/s 이하로 낮추면 {SLOW_MAX_S:g} s 안에 가지 못하는 구간이 있습니다. 이 경로로 가지 않습니다.")
+        return False
+    print(f"판단: 구간 {len(targets)}개 모두 통과. 모두 {total:.1f} mm, 예상 {seconds:.1f} s, 특이점 여유 {margin:.0f}° (기준 {SINGULAR_DEG:g}° 이상)")
     return True
 
 
@@ -576,7 +668,7 @@ def plan_moves(robot, first, targets, room: float) -> bool:
         if REAL and not REAL_EXTRA and not confirmed():  # 직선 이동만 쓰는 설정에서는 구간마다 묻는다
             print(f"구간 {i}에서 취소했습니다.")
             return False
-        rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
+        rio.move_to(robot, limits_between(now, target), target, speed_for(robot, now, target))
         now = robot.tool_pose()
         print(f"구간 {i} 도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 지금까지 {time.monotonic() - began:.1f} s")
     return True

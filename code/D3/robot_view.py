@@ -12,6 +12,7 @@
 import json
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +31,7 @@ GAP_DEPTH_MM = 25.0  # 같은 차이의 허용값 (플랜지 면에서 나오는
 GAP_ANGLE_DEG = 2.0  # 모델과 로봇의 플랜지 방향 차이 허용값
 FRAME_S = 0.03  # 화면을 다시 그리는 간격
 HOLD_FRAMES = (20, 30)  # 처음 자리와 목표 자리에서 멈춰 보여 주는 화면 수
+SHOW = True  # False면 창을 띄우지 않는다. 계산과 검사는 그대로 한다
 
 ROBOT_COLOR = (0.80, 0.81, 0.83)
 CAMERA_COLOR = (0.22, 0.24, 0.28)
@@ -145,6 +147,12 @@ def singular_margin(joints_deg) -> tuple[float, float]:
     관절 3이 0°면 팔이 곧게 펴지고, 관절 5가 0°면 관절 4와 관절 6의 축이 나란해진다. 그 자세에서는 끝단을 못 보내는 방향이 생긴다."""
     elbow, wrist = (90.0 - abs(90.0 - abs(float(joints_deg[i])) % 180.0) for i in (2, 4))
     return elbow, wrist
+
+def turn_per_mm(path, distance_mm: float) -> float:
+    """직선 이동 길에서 끝단이 1 mm 갈 때 가장 많이 도는 관절이 도는 각도(°/mm). 이 값에 이동 속도(mm/s)를 곱하면 관절 속도(°/s)다."""
+    if len(path) < 2 or distance_mm <= 0:
+        return 0.0
+    return float(np.abs(np.diff(np.array(path), axis=0)).max() * (len(path) - 1) / distance_mm)
 
 
 def joint_path(joints_from, joints_to) -> list[np.ndarray]:
@@ -414,6 +422,9 @@ class Preview:
 
 def _window(scene: Scene, title: str, visible: bool = True, keys: bool = False):
     """창을 만들고 물체를 넣는다. 창을 만들지 못하면(그래픽 드라이버, 원격 접속) None."""
+    if visible and not SHOW:
+        print("시뮬레이션 창을 끈 상태라 창을 띄우지 않습니다(SIM_WINDOW = False).")
+        return None
     o3d = scene.o3d
     window = o3d.visualization.VisualizerWithKeyCallback() if keys else o3d.visualization.Visualizer()
     if not window.create_window(window_name=title, width=1000, height=760, visible=visible):
@@ -468,6 +479,19 @@ def _key_queue(window) -> list:
     return pressed
 
 
+def _act_pumping(window, act) -> None:
+    """act()를 다른 스레드에서 돌리고, 끝날 때까지 창이 입력에 응답하게 둔다. act()가 낸 오류는 여기서 다시 난다.
+
+    로봇이 움직이는 동안 창이 멈춰 있으면 Windows가 창을 「응답 없음」으로 바꾼다."""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        moving = pool.submit(act)
+        while not moving.done():
+            window.poll_events()
+            window.update_renderer()
+            time.sleep(FRAME_S)
+        moving.result()
+
+
 def drive(scene: Scene, joints_deg, plan, act, title: str) -> bool:
     """방향키 창. 키를 누를 때마다 plan(방향)이 준 관절값 목록을 따라 그린 뒤 act()를 부른다. plan이 None을 주면 그대로 둔다.
 
@@ -489,7 +513,7 @@ def drive(scene: Scene, joints_deg, plan, act, title: str) -> bool:
             _redraw(window, scene, joints)
             window.poll_events()
         if path is not None:
-            act()
+            _act_pumping(window, act)
         pressed.clear()  # 움직이는 동안 쌓인 입력은 버린다
     window.destroy_window()
     return True
