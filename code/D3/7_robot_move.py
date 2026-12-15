@@ -7,7 +7,7 @@
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
 - 한 번에 가는 거리는 STEP_MAX_MM(50 mm)까지, 처음 자리에서는 RANGE_MAX_MM(100 mm)까지다. 넘는 입력은 움직이지 않고 다시 묻는다.
-- plan을 입력하면 경유점 여러 개를 먼저 받고, 검사와 시뮬레이션을 거친 뒤 y 한 번에 차례로 간다. sim dx dy dz는 화면 속 로봇만 보낸다.
+- plan을 입력하면 경유점 여러 개를 먼저 받고, 검사와 시뮬레이션을 거친 뒤 y 한 번에 차례로 간다. sim dx dy dz는 화면 속 로봇만 보낸다. fk q1 … q6은 관절값(°)으로 끝단 자리를 계산만 한다.
 - 실습실 로봇(real)은 움직이기 전에 목표 자리를 보여 주고 한 번 더 묻는다. y를 입력해야 움직인다.
 - 처음 자리는 사진을 찍은 자리다. 실습실 로봇은 captures/robot_start.json에 적어 두고 다음 실행에도 쓴다. 빈 작업대를 다시 찍으면 새로 잡는다.
 - 가장 최근 사진에서 가장 높은 물체를 찾아, 목표 자리에서 카메라와 물체 사이가 CLEAR_MM보다 가까우면 움직이지 않는다.
@@ -461,7 +461,7 @@ def jog(robot, room: float) -> None:
     print(f"처음 자리 X {first.x_mm:.1f} Y {first.y_mm:.1f} Z {first.z_mm:.1f} mm")
     print(f"옮길 거리 dx dy dz를 mm로 띄어 적고 Enter. 예: 0 0 -50. 한 번에 {STEP_MAX_MM:g} mm까지. home = 처음 자리로, q = 끝내기")
     print("그 밖의 입력: 숫자 여섯(dx dy dz drx dry drz) = 자세도 돌리기, homej = 관절 이동으로 처음 자리로, view = 지금 자세 보기, keys = 방향키로 움직이기, demo = 직선 이동과 관절 이동 견주기")
-    print("plan = 경유점 여러 개를 먼저 넣고 확인한 뒤 움직이기, sim dx dy dz = 화면 속 로봇만 보내기(거리 제한 없음)")
+    print("plan = 경유점 여러 개를 먼저 넣고 확인한 뒤 움직이기, sim dx dy dz = 화면 속 로봇만 보내기(거리 제한 없음), fk q1 … q6 = 관절값으로 끝단 자리 계산(fk만 = 지금 관절값)")
     if REAL:
         print("값을 입력하면 목표 자리를 보여 주고 한 번 더 묻습니다. y를 입력하면 로봇이 움직입니다. 로봇 둘레에서 손을 빼고, 한 명이 펜던트 비상정지에 손을 올리세요.")
     while True:
@@ -472,6 +472,9 @@ def jog(robot, room: float) -> None:
             break
         if line.startswith("sim"):
             sim_only(robot, line[3:])
+            continue
+        if line.startswith("fk"):
+            fk_only(robot, line[2:])
             continue
         if line in commands:
             commands[line]()
@@ -615,6 +618,62 @@ def sim_only(robot, text: str) -> None:
     print("화면 속 로봇만 움직입니다. 로봇은 움직이지 않습니다.")
     plan_table(now, [target], found)
     VIEW.show_paths(found[0], found[1], "시뮬레이션만: 화면 속 로봇이 곧게 갈 수 있는 데까지")
+
+
+def fk_start(robot, dh):
+    """fk가 쓸 (지금 관절값 또는 None, 플랜지에서 본 끝단, 창을 띄워도 되는지). 실습실 로봇은 로봇이 준 값을 읽는다."""
+    if not REAL:
+        now = rv.practice_joints(dh, robot.tool_pose(), VIEW.joints if VIEW else None)
+        return now, np.eye(4), now is not None
+    try:
+        joints, flange = robot.joints_deg(), rv.pose6(robot.flange_pose())
+    except rio.SafetyError as e:
+        joints, flange = (math.nan,), None
+        print(f"로봇에서 관절값과 플랜지를 읽지 못했습니다: {e}")
+    if flange is None or not all(math.isfinite(a) for a in (*joints, *flange)):
+        print("지금 관절값을 몰라 끝단 대신 플랜지 자리를 계산합니다.")
+        return None, np.eye(4), True
+    tool = np.linalg.inv(rv.pose_matrix(flange)) @ rv.pose_matrix(rv.pose6(robot.tool_pose()))
+    gap = rv.model_gap(dh, joints, flange)
+    if not rv.gap_ok(gap):
+        print(rv.gap_text(gap))
+        print("모델이 이 로봇과 달라, 아래 계산은 실제 로봇과 그만큼 다릅니다. 창은 띄우지 않습니다.")
+    return np.array(joints), tool, rv.gap_ok(gap)
+
+
+def fk_only(robot, text: str) -> None:
+    """관절값(°) 여섯으로 끝단 자리를 계산해 보여 준다(FK). 값이 없으면 지금 관절값으로 계산한다. 로봇은 움직이지 않는다."""
+    try:
+        asked = [float(word) for word in text.split()]
+    except ValueError:
+        asked = [math.nan]
+    if len(asked) not in (0, 6) or not all(math.isfinite(a) for a in asked):
+        print("fk 뒤에 관절값(°) 여섯을 띄어 적으세요. fk만 입력하면 지금 관절값으로 계산합니다.")
+        return
+    if not rv.MODEL_PATH.exists():
+        print("robot_model/hcr3a.npz가 없어 계산하지 못합니다. git pull로 code 폴더를 다시 받으세요.")
+        return
+    dh = VIEW.dh if VIEW else rv.load_dh()
+    now, tool, draw = fk_start(robot, dh)
+    if now is None and not asked:
+        print("fk 뒤에 관절값(°) 여섯을 띄어 적으면 그 값으로 계산합니다.")
+        return
+    joints = np.array(asked) if asked else now
+    end = rv.link_frames(dh, joints)[6] @ tool
+    x, y, z, rx, ry, rz = (round(v, 1) + 0.0 for v in rv.matrix_pose(end))  # + 0.0: -0.0을 0.0으로
+    elbow, wrist = rv.singular_margin(joints)
+    print("계산만 합니다. 로봇은 움직이지 않습니다.")
+    print(f"관절값 ({', '.join(f'{a:.1f}' for a in joints)})°")
+    print(f"→ 끝단 X {x:.1f} Y {y:.1f} Z {z:.1f} mm, 자세 ({rx:.1f}, {ry:.1f}, {rz:.1f})°")
+    print(f"특이점 여유: 팔꿈치 {elbow:.1f}°, 손목 {wrist:.1f}°" + (f" → {SINGULAR_DEG:g}°보다 작습니다" if min(elbow, wrist) < SINGULAR_DEG else ""))
+    if asked and now is not None:
+        turned = np.abs(joints - now)
+        print(f"지금 자세에서 가장 많이 도는 관절: 관절 {int(turned.argmax()) + 1}, {turned.max():.1f}°")
+    if REAL and not asked:
+        said = robot.tool_pose()
+        print(f"로봇이 알려 준 끝단 X {said.x_mm:.1f} Y {said.y_mm:.1f} Z {said.z_mm:.1f} mm. 계산과의 차이 {math.dist(end[:3, 3], xyz(said)):.1f} mm")
+    if VIEW and draw:
+        VIEW.show_paths([rv.joint_path(joints if now is None else now, joints)], tool, "FK: 입력한 관절값의 자세 (화면 속 로봇만)")
 
 
 def practice_robot():
