@@ -69,6 +69,15 @@ def load_split() -> dict[str, list[str]]:
     return read_json("split.json")
 
 
+def shot_from_argv() -> str:
+    """명령 끝에 사진 이름(예: s014)을 주면 그 사진, 안 주면 검증용 첫 사진. 더 해 보는 실습이 같이 쓴다."""
+    names = [a for a in sys.argv[1:] if a != "sample" and not a.startswith("--")]
+    shot = names[0] if names else load_split()["val"][0]
+    if not (DATA_DIR / f"{shot}.npz").exists():
+        raise SystemExit(f"{(DATA_DIR / shot).as_posix()}.npz가 없습니다. 사진 이름은 dataset 폴더의 파일 이름(예: s014)으로 줍니다.")
+    return shot
+
+
 def load_photo(shot: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """사진 한 장의 (컬러, 물체 마스크들, 클래스 번호들)."""
     with np.load(DATA_DIR / f"{shot}.npz") as data:

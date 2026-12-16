@@ -56,9 +56,9 @@ def outline(img: np.ndarray, mask: np.ndarray, color: tuple, text: str) -> None:
     cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2)
 
 
-def judge_photo(model, dev, shot: str):
+def judge_photo(model, dev, shot: str, load=load_photo):
     """검증용 사진 한 장을 모델로 돌려 검출마다 (종류, 정답 클래스, 모델 클래스, 점수, IoU) 한 줄을 만들고, 결과 그림을 그린다."""
-    color, true_masks, true_labels = load_photo(shot)
+    color, true_masks, true_labels = load(shot)
     masks, labels, scores = detect(model, color, dev)
     pairs = match(masks, true_masks.astype(bool))
     img, rows = color.copy(), []
@@ -77,14 +77,14 @@ def judge_photo(model, dev, shot: str):
     return img, rows
 
 
-def evaluate(model, classes: dict[int, str], shots: list[str], dev, out_dir: Path) -> dict:
-    """검증용 사진 shots를 모델로 돌려 네 가지를 세고, 그림과 summary.txt, cases.csv를 out_dir에 저장한다. 4_experiment.py도 이 함수를 쓴다."""
+def evaluate(model, classes: dict[int, str], shots: list[str], dev, out_dir: Path, load=load_photo) -> dict:
+    """검증용 사진 shots를 모델로 돌려 네 가지를 세고, 그림과 summary.txt, cases.csv를 out_dir에 저장한다. 4_experiment.py도 이 함수를 쓴다. load는 사진을 읽는 함수다(5b_shift_test.py가 바꾼 사진을 넣을 때 쓴다)."""
     names = {**classes, 0: "미검출"}  # 표의 0번 열 = 모델이 못 찾은 것
     table = np.zeros((max(classes) + 1, max(classes) + 1), int)  # [정답, 예측], 0번 행 = 오검출
     ious, cases = [], []  # cases: (사진, 종류, 정답 클래스, 모델 클래스, 점수)
     out_dir.mkdir(parents=True, exist_ok=True)
     for shot in shots:
-        img, rows = judge_photo(model, dev, shot)
+        img, rows = judge_photo(model, dev, shot, load)
         cv2.imwrite(str(out_dir / f"{shot}.png"), img)
         for kind, true, pred, score, v in rows:
             table[true, pred] += 1

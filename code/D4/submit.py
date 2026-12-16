@@ -358,6 +358,37 @@ def lab_a1():
     check("d4_summary.txt (세 줄, 줄마다 숫자 하나 이상)", ok, detail, "범위 밖" if lines else "없음")
 
 
+EXTRAS = [  # (실습, 만들어지는 파일이나 폴더, 만드는 명령). 「모두 통과」에는 넣지 않는다
+    ("실습 2", "dataset_view.png", "python 1c_view_dataset.py"),
+    ("실습 3", "one_step.txt", "python 2a_one_step.py"),
+    ("실습 3", "excluded_results", "python 3d_excluded.py"),
+    ("실습 3", "loss_curve.png", "python 2b_loss_plot.py"),
+    ("실습 3", "exp/again/result.json", "python 4_experiment.py again seed=1"),
+    ("실습 3", "val_log.csv", "python 2c_val_loss.py"),
+    ("실습 3", "feature_maps.png", "python 2d_feature_maps.py"),
+    ("실습 3", "rpn_proposals.png", "python 2e_rpn_proposals.py"),
+    ("실습 3", "first_filters.png", "python 2f_first_filters.py"),
+    ("실습 3", "weight_change.txt", "python 2g_weight_change.py"),
+    ("실습 4", "iou_sweep.csv", "python 3e_iou_sweep.py"),
+    ("실습 4", "data_curve.txt", "python 4b_data_curve.py"),
+    ("실습 4", "mask_center.csv", "python 3c_mask_center.py"),
+    ("실습 4", "mask_28.png", "python 3f_mask_28.py"),
+    ("실습 4", "occlusion.png", "python 3g_occlusion.py"),
+    ("실습 5", "shift_test.txt", "python 5b_shift_test.py"),
+    ("실습 5", "class_probs.csv", "python 5c_class_probs.py"),
+    ("실습 5", "stage_time.txt", "python 5d_stage_time.py"),
+]
+
+
+def extras():
+    """더 해 보는 실습이 만든 파일이 있는지만 보여 준다. 없어도 남은 항목으로 세지 않는다."""
+    print("더 해 보기 (「모두 통과」와 상관없다)")
+    for lab, path, command in EXTRAS:
+        p = Path(path)
+        made = any(p.iterdir()) if p.is_dir() else p.exists()
+        print(f"  {'있음' if made else '없음'}  {lab} {path}{'' if made else '  ' + command + '로 만든다'}")
+
+
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D4 폴더가 아닙니다. cd code/D4로 옮긴 뒤 다시 실행하세요.")
@@ -367,4 +398,5 @@ if __name__ == "__main__":
     lab4()
     lab5()
     lab_a1()
+    extras()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")

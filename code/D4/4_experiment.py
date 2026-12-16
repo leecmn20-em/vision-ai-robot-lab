@@ -8,7 +8,8 @@
   mislabel=0.2    학습용 물체의 20%에 일부러 다른 클래스 번호를 붙인다
   rgbswap         학습용 사진의 색 채널 순서를 BGR 그대로 모델에 넣는다 (평가는 정상 순서)
   drop=2          학습용 사진에서 2번 클래스 물체의 정답을 지운다 (사진에는 물체가 남는다)
-조건이 없으면 기준과 같은 조건이다(같은 값이 나오는지 확인용). 학습 값(EPOCHS, BATCH, LR, SEED)은 2_train_maskrcnn.py의 값 그대로다.
+  seed=1          사진·라벨·학습 값은 기준 그대로 두고 난수 씨앗만 바꾼다 (새로 붙인 층의 처음 값과 사진 순서가 달라진다)
+조건이 없으면 기준과 같은 조건이다(같은 값이 나오는지 확인용). 학습 값(EPOCHS, BATCH, LR)은 2_train_maskrcnn.py의 값 그대로이고, SEED는 seed= 조건을 줄 때만 바뀐다.
 연습: 명령 끝에 sample (sample/exp/이름에 저장한다). GPU가 없으면 --cpu
 결과: exp/이름/summary.txt, cases.csv, train_log.csv, result.json, 검증용 사진 그림. 시간은 2_train_maskrcnn.py와 3_evaluate.py를 합친 만큼 걸린다
 """
@@ -25,7 +26,7 @@ from photo_dataset import WORK_DIR, load_classes, load_photo, load_split, split_
 train_mod = importlib.import_module("2_train_maskrcnn")
 eval_mod = importlib.import_module("3_evaluate")
 
-KINDS = {"split": str, "fraction": float, "mislabel": float, "rgbswap": bool, "drop": int}
+KINDS = {"split": str, "fraction": float, "mislabel": float, "rgbswap": bool, "drop": int, "seed": int}
 SEED = 0
 
 
@@ -101,6 +102,23 @@ def prepare(photos: list, classes: dict[int, str], options: dict) -> list:
     return photos
 
 
+def overlap_ratio(a: np.ndarray, b: np.ndarray) -> float:
+    """두 마스크가 겹친 정도(0~1). 3_evaluate.py의 iou()와 같은 값을 넓이의 합으로 구한다."""
+    inter = np.logical_and(a, b).sum()
+    total = a.sum() + b.sum() - inter
+    return float(inter / total) if total else 0.0
+
+
+def ready_iou() -> None:
+    """3_evaluate.py의 iou() 빈칸은 실습 4에서 채운다. 그 전에 실험을 돌려도 평가가 되도록, 빈칸이 비어 있으면 overlap_ratio()로 평가한다."""
+    one = np.ones((1, 1), bool)
+    try:
+        eval_mod.iou(one, one)
+    except NameError:
+        eval_mod.iou = overlap_ratio
+        print("3_evaluate.py의 iou() 빈칸이 아직 비어 있어 4_experiment.py 안의 같은 계산으로 평가합니다 (빈칸은 실습 4에서 채웁니다).")
+
+
 def main() -> None:
     names = [a for a in sys.argv[1:] if "=" not in a and not a.startswith("--") and a not in ("sample", "rgbswap")]
     if not names:
@@ -109,12 +127,13 @@ def main() -> None:
     dev = device()
     if dev.type == "cpu" and "--cpu" not in sys.argv:
         raise SystemExit("GPU 없이는 학습하지 않습니다. GPU 설치를 확인하세요. 그래도 CPU로 돌리려면 --cpu를 붙입니다.")
+    ready_iou()
     classes, split = load_classes(), pick_split(options)
     photos = prepare([load_photo(s) for s in split["train"]], classes, options)
     out_dir = WORK_DIR / "exp" / name
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"실험 {name} {options or '(조건 없음)'}: 학습용 사진 {len(photos)}장 (물체 {sum(len(lab) for _, _, lab in photos)}개), 검증용 {len(split['val'])}장")
-    model = train_mod.train(photos, classes, dev, out_dir / "train_log.csv")
+    model = train_mod.train(photos, classes, dev, out_dir / "train_log.csv", options.get("seed", train_mod.SEED))
     model.eval()
     result = eval_mod.evaluate(model, classes, split["val"], dev, out_dir)
     print(result["text"])

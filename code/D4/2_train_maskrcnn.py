@@ -49,22 +49,30 @@ def write_log(rows: list[tuple[int, float, float]], path=LOG_PATH) -> None:
         writer.writerows(rows)
 
 
-def train(photos: list, classes: dict[int, str], dev: torch.device, log_path=LOG_PATH) -> torch.nn.Module:
-    """COCO 사전학습 모델에서 시작해 photos(컬러, 마스크들, 클래스 번호들)로 EPOCHS바퀴 학습한다. 4_experiment.py도 이 함수를 쓴다."""
-    torch.manual_seed(SEED)
-    rng = np.random.default_rng(SEED)
-    model = build_model(max(classes) + 1, pretrained=True).to(dev).train()
+def inputs(batch: list, dev: torch.device) -> tuple[list[torch.Tensor], list[dict[str, torch.Tensor]]]:
+    """사진 묶음(컬러, 마스크들, 클래스 번호들)을 모델에 넣는 모양(사진 목록, 정답 목록)으로 바꾼다."""
+    return [to_tensor(color, dev) for color, _, _ in batch], [target(masks, labels, dev) for _, masks, labels in batch]
+
+
+def make_optimizer(model: torch.nn.Module) -> torch.optim.Optimizer:
+    """손실이 줄어드는 쪽으로 모델 값을 고치는 도구. 값이 고정된 층은 빼고 넘긴다."""
     params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.SGD(params, lr=LR, momentum=0.9, weight_decay=0.0005)
+    return torch.optim.SGD(params, lr=LR, momentum=0.9, weight_decay=0.0005)
+
+
+def train(photos: list, classes: dict[int, str], dev: torch.device, log_path=LOG_PATH, seed: int = SEED, after_epoch=None) -> torch.nn.Module:
+    """COCO 사전학습 모델에서 시작해 photos(컬러, 마스크들, 클래스 번호들)로 EPOCHS바퀴 학습한다. 4_experiment.py도 이 함수를 쓴다. seed는 새로 붙인 층의 처음 값과 사진 순서를 정한다. log_path가 None이면 train_log.csv를 쓰지 않는다. after_epoch(바퀴 번호, 모델, 그 바퀴 평균 손실)을 주면 바퀴가 끝날 때마다 부른다(둘 다 2c_val_loss.py가 쓴다)."""
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    model = build_model(max(classes) + 1, pretrained=True).to(dev).train()
+    optimizer = make_optimizer(model)
 
     log = []
     for epoch in range(1, EPOCHS + 1):
         start, losses = time.time(), []
         order = rng.permutation(len(photos))
         for i in range(0, len(order), BATCH):
-            batch = [photos[j] for j in order[i : i + BATCH]]
-            images = [to_tensor(color, dev) for color, _, _ in batch]
-            targets = [target(masks, labels, dev) for _, masks, labels in batch]
+            images, targets = inputs([photos[j] for j in order[i : i + BATCH]], dev)
             loss = sum(model(images, targets).values())  # 상자·클래스·마스크 손실의 합
             optimizer.zero_grad()
             loss.backward()
@@ -73,7 +81,10 @@ def train(photos: list, classes: dict[int, str], dev: torch.device, log_path=LOG
         mean_loss, seconds = float(np.mean(losses)), time.time() - start
         print(f"{epoch}/{EPOCHS}바퀴  손실 {mean_loss:.3f}  {seconds:.0f}초")
         log.append((epoch, round(mean_loss, 4), round(seconds, 1)))
-        write_log(log, log_path)
+        if log_path:
+            write_log(log, log_path)
+        if after_epoch:
+            after_epoch(epoch, model, mean_loss)
     return model
 
 
