@@ -15,7 +15,7 @@ for p, row in enumerate(ious):
     best, best_iou = -1, IOU_MIN
     for t, v in enumerate(row):
         # TODO(빈칸): 아직 짝이 없는 정답이고 지금까지의 최고 IoU 이상이면 True
-        if ____:
+        if (t not in used) and v>=best_iou :
             best, best_iou = t, v
     if best >= 0:
         pairs[p] = (best, float(best_iou))

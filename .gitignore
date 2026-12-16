@@ -4,6 +4,11 @@ __pycache__/
 .ruff_cache
 captures/
 dataset/
+dataset_view/
+exp/
+sample/
+shift/
+excluded_results/
 *.pt
 code/D3/blobs
 code/D3/labels

@@ -29,7 +29,7 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
     if union == 0:
         return 0.0
     # TODO(빈칸): 겹친 넓이 inter와 합친 넓이 union으로 IoU(0~1)를 낸다.
-    return float(____)
+    return float(inter/union)
 
 
 def match(pred_masks: np.ndarray, true_masks: np.ndarray) -> dict[int, tuple[int, float]]:

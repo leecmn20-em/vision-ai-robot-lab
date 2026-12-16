@@ -11,7 +11,7 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
     if union == 0:
         return 0.0
     # TODO(빈칸): 겹친 넓이(둘 다 1인 칸 수, np.logical_and로 센다)를 합친 넓이 union으로 나눠 IoU(0~1)를 낸다.
-    return float(____)
+    return float(np.logical_and(a,b).sum()/union)
 
 
 truth = np.zeros((10, 10), bool)

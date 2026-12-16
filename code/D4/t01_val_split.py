@@ -10,6 +10,6 @@ for n_kept in (12, 4):
     train, val = [], []
     for i, shot in enumerate(kept):
         # TODO(빈칸): i가 4, 9, ... (5장째마다)이면 True
-        is_val = ____
+        is_val = i%5==4
         (val if is_val else train).append(shot)
     print(f"남은 {n_kept}장 -> val {val}, train {len(train)}장")

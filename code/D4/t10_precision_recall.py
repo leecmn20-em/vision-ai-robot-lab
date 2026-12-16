@@ -9,7 +9,7 @@ for score_min, (correct, confused, missed, extra) in sweep.items():
     answers = correct + confused + missed  # 정답 물체 수
     n_pred = correct + confused + extra  # 모델이 낸 검출 수
     # TODO(빈칸): 정밀도 = 모델이 낸 검출 n_pred개 중 정검출의 비율. 검출이 하나도 없으면(n_pred가 0) None. 한 줄 조건식 `값 if 조건 else 다른 값`을 쓴다.
-    precision = ____
+    precision = correct/n_pred
     recall = correct / answers  # 재현율 = 정답 물체 중 정검출의 비율
     shown = "—" if precision is None else f"{precision:.2f}"
     print(f"SCORE_MIN {score_min}: 정밀도 {shown}, 재현율 {recall:.2f}")
