@@ -11,6 +11,7 @@
 - 각도: 사각형 긴 변 방향, −90°~90° (화면에서 +는 시계 방향). D2와 같은 기준이다
 target.png: 물체마다 마스크 외곽선(검정)과 사각형·중심(회색), 목표 물체는 주황. 글자는 '#번호 클래스 각도'
 목표 물체를 못 찾으면 target.json을 만들지 않는다. 지난번 target.json도 지운다(옛 결과로 로봇이 움직이지 않게).
+ROI_PX를 정하면 외곽선이 ROI 사각형 안에 다 들어온 물체(1d_roi.py의 「안」)만 목표 후보로 남긴다. target.png에 흰 사각형으로 그린다.
 """
 
 import csv
@@ -29,6 +30,7 @@ sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 long_side_angle = importlib.import_module("find_objects").long_side_angle  # D2·D3와 같은 각도 기준
 
 TARGET = 1  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
+ROI_PX: tuple[int, int, int, int] | None = None  # 작업대 사각형 (u0, v0, u1, v1) px. None이면 사진 전체에서 고른다. 1d_roi.py도 이 값을 쓴다
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 captures 파일과 target.json, objects.csv, runs.csv는 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 OUT_DIR = CAP if PRACTICE else Path(".")  # target.json, objects.csv, runs.csv를 쓰는 폴더
@@ -73,9 +75,21 @@ def choose(objects: list[dict]) -> dict | None:
     """클래스가 TARGET인 물체 중 점수가 가장 높은 것. 없으면 None."""
     # TODO(빈칸 2): 클래스 번호 o["label"]가 TARGET과 같은 물체만 남기는 조건을 쓴다.
     candidates = [o for o in objects if ____]
-    if not candidates:
+    kept = [o for o in candidates if in_roi(o["contour"])]
+    if len(kept) < len(candidates):
+        print(f"ROI 밖이라 목표 후보에서 뺀 물체: {len(candidates) - len(kept)}개 (ROI_PX {ROI_PX})")
+    if not kept:
         return None
-    return max(candidates, key=lambda o: o["score"])
+    return max(kept, key=lambda o: o["score"])
+
+
+def in_roi(contour: np.ndarray) -> bool:
+    """외곽선 점이 모두 ROI_PX 안인가(왼쪽·위 경계는 안, 오른쪽·아래 경계는 밖). ROI_PX가 None이면 늘 True."""
+    if ROI_PX is None:
+        return True
+    u0, v0, u1, v1 = ROI_PX
+    pts = contour.reshape(-1, 2)
+    return bool(((pts[:, 0] >= u0) & (pts[:, 0] < u1) & (pts[:, 1] >= v0) & (pts[:, 1] < v1)).all())
 
 
 def label_y(x: int, y0: int, w: int, h: int, used: list[tuple[int, int, int]]) -> int:
@@ -89,6 +103,8 @@ def label_y(x: int, y0: int, w: int, h: int, used: list[tuple[int, int, int]]) -
 
 def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndarray:
     out = color.copy()
+    if ROI_PX is not None:
+        cv2.rectangle(out, ROI_PX[:2], ROI_PX[2:], (255, 255, 255), 4)
     used = []  # 이미 쓴 글자 자리. 같은 물체를 두 번 찾으면 글자가 겹치므로 한 줄씩 아래·위로 옮긴다
     for i, o in enumerate(objects):
         line, width = (ORANGE, 5) if o is target else (GRAY, 3)

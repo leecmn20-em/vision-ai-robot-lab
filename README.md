@@ -16,6 +16,47 @@
 | D8 | [code/D8](code/D8/README.md) | 4단계: 그리퍼 통합 |
 | D9 | [code/D9](code/D9/README.md) | 통합 시연, 결과보고서 PPT와 발표평가 |
 
+## 틀린 검출 줄이기: 다시 찍고 다시 학습 (D4 이후)
+
+D4 평가에서 찾은 틀린 검출(오검출·미검출·오분류)을 줄일 때 아래 순서를 반복한다. 틀린 종류마다 무엇을 할지와 주의할 점은 [D4 README 「틀린 검출 줄이기」](code/D4/README.md#틀린-검출-줄이기-다시-찍기-라벨-고치기-다시-학습-시간표-밖)에 있다.
+
+| 상황 | 할 단계 |
+|---|---|
+| 사진을 더 찍는다 (오검출·미검출, 헷갈리는 짝) | 0 → 1\~4 → 5\~7 전부 |
+| 라벨만 틀렸다 (review 그림에 다른 물체가 섞임) | 0 → 4 → 5\~7 (찍기·자르기·라벨 붙이기 건너뜀) |
+| SCORE_MIN만 바꾼다 | `detector.py`를 고치고 `python 3_evaluate.py`만 (다시 학습 없음) |
+
+**0. 지난 결과 보관** (`code/D4`). 두 번째부터는 `_v1`을 `_v2`, `_v3`으로 바꾼다. `error_cases.csv`는 이미 있으면 새로 쓰지 않으므로 이름을 꼭 바꾼다.
+
+```bash
+cp model.pt model_v1.pt
+mv results results_v1
+mv error_cases.csv error_cases_v1.csv
+```
+
+**1\~4. 더 찍고 라벨 붙이기** (`code/D3`). 로봇은 홈 포즈에 두고, 카메라와 작업대는 처음 찍을 때 그대로 둔다(빈 작업대 사진을 처음 것으로 쓴다). 촬영은 조에서 노트북 한 대로만 한다.
+
+```bash
+python 1_capture_shots.py    # Enter = 한 장(약 7초, 손 빼기), q = 끝. 번호는 이어서 붙는다
+python 2_crop_blobs.py       # 새 사진만 자른다
+python 3_label_blobs.py      # 숫자 = 클래스, x = 제외, z = 되돌리기. 남은 contour부터 이어 한다
+python 4_review_labels.py    # review 그림에 섞인 npz는 맞는 labels 폴더로 옮기고 다시 실행
+```
+
+- `x`로 빼면 그 사진이 학습에서 통째로 빠진다.
+
+**5\~7. 다시 학습하고 비교** (`code/D4`)
+
+```bash
+python 1_export_dataset.py   # D3 라벨 → 학습 파일
+python 2_train_maskrcnn.py   # model.pt를 덮어쓴다. 처음 학습만큼 걸린다
+python 3_evaluate.py         # results/summary.txt
+python 3b_per_class.py       # results/per_class.txt, error_cases.csv
+python 5_score_curve.py      # 새 모델의 SCORE_MIN
+```
+
+`results/summary.txt`, `results/per_class.txt`를 `results_v1`의 같은 파일과 비교한다. 줄이려던 틀린 종류가 줄었는지, 다른 종류가 늘지 않았는지 본다.
+
 ## 필요한 것
 
 실습 노트북에는 아래가 미리 설치돼 있다. D1 아침에 설치가 아니라 확인만 한다(D1 README 「0. 준비」).

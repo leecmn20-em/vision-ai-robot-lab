@@ -1,7 +1,7 @@
 """D9 제출 확인 — 오늘 낼 파일이 있는지 본다.
 
 실행: python submit.py
-- D9에는 숫자로 넣을 변수가 없다. 손으로 적는 것은 captures/final_ruler.csv(줄자로 잰 값)와 roles_log.csv, 결과보고서다. 나머지는 스크립트가 demo_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
+- D9에는 숫자로 넣을 변수가 없다. 손으로 적는 것은 captures/final_ruler.csv(줄자로 잰 값)와 결과보고서다. 나머지는 스크립트가 demo_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 - 실습 1은 연습 결과(captures/sample)를 보고, 실습 3~4는 실습실 결과(captures)만 본다. 연습 결과는 실습실 항목에 세지 않는다.
 - 카메라도 로봇도 쓰지 않는다. 파일만 읽는다.
@@ -167,15 +167,6 @@ def lab3(demo, n):
     goals = {r.get("놓을 곳") for r in sort if r.get("놓을 곳")}
     sort_runs = const("SORT_RUNS", 2)
     check(f"demo_log.csv에 실습실 정렬 변형 {sort_runs}회, 놓을 곳이 서로 다르다", len(sort) >= sort_runs and len(goals) >= 2, f"놓을 곳 {sorted(goals)}" if sort else "python 1_demo.py real sort를 강사와 함께 실행한다")
-    roles_path = Path("roles_log.csv")
-    roles = read_csv(roles_path)
-    need = ("회", "실행·물체", "비상정지", "관찰·기록", "PPT 담당 슬라이드")
-    has_cols = bool(roles) and all(c in roles[0] for c in need)
-    ok = has_cols and len(roles) >= len(group)
-    detail = f"{len(roles)}줄" if has_cols else why_missing(roles_path, "열 5개(" + ", ".join(need) + ")를 메모장이나 엑셀로 만든다")
-    if has_cols and not ok:
-        detail += f". 시연한 {len(group)}회마다 한 줄씩 적는다"
-    check("roles_log.csv (회마다 한 줄)", ok, detail)
 
 
 def lab4():

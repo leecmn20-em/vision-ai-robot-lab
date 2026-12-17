@@ -1,6 +1,6 @@
 """D7 실습 2 — 값을 일부러 틀리게 넣고, 이동 전 검사가 어디서 막는지(또는 못 막는지) 본다. 로봇에는 연결하지 않는다.
 
-실행: python 3_fault_inject.py list   고장 6개의 설명만 출력한다. 통과할 것 같은 번호를 먼저 종이에 적는다
+실행: python 3_fault_inject.py list   고장 6개의 설명만 출력한다. 통과할 것 같은 번호를 먼저 정해 둔다
       python 3_fault_inject.py        6개를 하나씩 넣어 2_move_path.py의 검사를 돌리고 결과를 보여 준다
 필요: 2_move_path.py(빈칸을 채운 것), ../D6/base_target.json, ../D6/robot.json, place.json. ../D6/offset.json이 없으면 연습 값(dx −4.52, dy −0.64)으로 본다
 결과: captures/fault_log.csv (고장 번호, 멈췄는가, 멈춘 경유점, 이유). 제출 파일이다
@@ -110,7 +110,7 @@ def main() -> None:
     if sys.argv[1:] == ["list"]:
         for fault, text in FAULTS:
             print(f"{fault}  {text}")
-        print("통과할 것 같은 고장 번호를 종이에 적은 뒤 python 3_fault_inject.py를 실행하세요.")
+        print("통과할 것 같은 고장 번호를 먼저 정한 뒤 python 3_fault_inject.py를 실행하세요.")
         return
     target, place_all, offset, limits = load_inputs()
     name = target["name"]

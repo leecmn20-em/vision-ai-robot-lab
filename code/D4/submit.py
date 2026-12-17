@@ -1,7 +1,7 @@
 """D4 제출 확인 — 오늘 낼 파일이 있는지 보고, 파일에서 읽은 값을 요약한다.
 
 실행: python submit.py
-- 오늘은 직접 넣을 값이 없다. 모든 값은 스크립트가 저장한 파일과 scene_notes.txt, d4_summary.txt에서 읽는다.
+- 오늘은 직접 넣을 값이 없다. 모든 값은 스크립트가 저장한 파일에서 읽는다.
 - 연습(명령 끝에 sample)의 결과는 sample 폴더에만 생기고 세지 않는다. 연습이 아닌 명령으로 다시 만든다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 """
@@ -75,30 +75,6 @@ def todo(path, command):
     return f"{sample_note(path)}{command}로 만든다"
 
 
-def pair_pattern():
-    """클래스 두 개(번호나 dataset/classes.json의 이름)가 이 순서로 나오는 정규식."""
-    names = [re.escape(n) for n in read_json("dataset/classes.json").values() if isinstance(n, str)]
-    one = "(?:" + "|".join(["[1-9]", *names]) + ")"
-    return rf"{one}.*{one}"
-
-
-def check_note(label, task, need=None):
-    """scene_notes.txt에 「label: 답」 줄이 있고 답이 있는지 본다. need=(정규식, 설명)이면 답에 그 내용이 있어야 한다."""
-    found = None
-    for line in read_text("scene_notes.txt").splitlines():
-        m = re.match(rf"\s*{re.escape(label)}\s*[:：]\s*(\S.*)", line)
-        if m:
-            found = m[1].strip()
-    ok = found is not None and (need is None or re.search(need[0], found) is not None)
-    if found is None:
-        detail = f"scene_notes.txt에 `{label}: 답` 한 줄을 적는다 ({task}). 파일이 없으면 code/D4에 새로 만든다"
-    elif ok:
-        detail = found[:40] + ("…" if len(found) > 40 else "")
-    else:
-        detail = f"답에 빠진 것: {need[1]}. `{label}: 답` 줄을 고쳐 적는다 ({task})"
-    check(f"scene_notes.txt 「{label}」 줄", ok, detail, "없음" if found is None else "범위 밖")
-
-
 def check_experiment(name, key, value, command):
     """exp/<name>/result.json이 있고 조건 key(value)로 돌린 결과인지 본다. 네 수를 한 줄로 보여 준다."""
     rel = f"exp/{name}/result.json"
@@ -169,7 +145,6 @@ def lab1():
         used, total = int(memory[1]), int(memory[2])
         note = "BATCH 2로 시작해도 된다" if total >= GPU_MEMORY_MIN_MIB else "강사에게 BATCH를 묻는다"
         print(f"      GPU 메모리: 쓰는 양 {used} MiB / 전체 {total} MiB ({GPU_MEMORY_MIN_MIB} MiB 기준: {note})")
-    check_note("실습 1 GPU", "실물 측정: 우리 노트북 GPU", (r"\d.*(예|아니오)", "메모리 숫자와 예/아니오"))
 
 
 def check_export_report():
@@ -209,8 +184,6 @@ def lab2():
     print("실습 2")
     check_export_report()
     check_hmin_sweep()
-    check_note("실습 2 뺀 사진", "실물 측정: 뺀 사진 열어 보기", (r"s\d+", "사진 이름(s005 같은)"))
-    check_note("실습 2 H_MIN", "실물 측정: H_MIN 다시 정하기", (r"\d", "범위·지금 값의 숫자"))
 
 
 def lab3():
@@ -243,7 +216,6 @@ def lab3():
             last[name] = logged[-1]
     if len(last) == 3:
         print("      마지막 손실: " + ", ".join(f"{k} {v:.3f}" for k, v in last.items()))
-    check_note("실습 3 짝", "실물 측정: 헷갈릴 클래스 짝", (pair_pattern(), "클래스 두 개(이름이나 번호)"))
 
 
 def lab4():
@@ -269,7 +241,6 @@ def lab4():
     check("error_cases.csv", has, hint(has, "results 폴더 이름일 때 python 3b_per_class.py를 실행하면 만들어진다. 이미 있으면 덮어쓰지 않는다"))
     check_experiment("leak", "split", "leak", "leak split=leak")
     check_experiment("tv", "split", "trainval", "tv split=trainval")
-    check_note("실습 4 틀린 검출", "실물 측정: 틀린 검출 실물 비교", (r"s\d+", "사진 이름(s014 같은)"))
 
 
 def check_curve(found):
@@ -321,16 +292,12 @@ def lab5():
     swept = "0.3" in found and "0.9" in found
     detail = hint(back, "detector.py의 `SCORE_MIN =` 줄을 0.5로 고친다") or hint(swept, "results_0.3과 results_0.9를 만든 뒤 SCORE_MIN을 0.5로 되돌린다")
     check("detector.py의 SCORE_MIN을 0.5로 되돌렸다", back and swept, detail, "범위 밖" if not back else "없음")
-    check_note("실습 5 문턱", "실물 측정: 정밀도와 재현율", (r"s\d+", "사진 이름(s014 같은)"))
     check_curve(found)
     check_text_file("score_pick.txt", "python 5_score_curve.py target=번호", "score_pick.txt (고른 SCORE_MIN)")
     check_text_file("detect_time.txt", "python 5_score_curve.py", "detect_time.txt (사진 한 장 추론 시간)")
-    check_note("실습 5 목표", "실물 측정: 목표 클래스의 문턱 정하기", (r"0\.\d", "SCORE_MIN 값(0.8 같은)"))
     check_experiment("mis", "mislabel", None, "mis mislabel=0.2")
     check_experiment("drop", "drop", None, "drop drop=번호")
     check_compare()
-    check_note("실습 5 실험", "표를 보고 실험마다 한 줄", (r"\d", "표에서 읽은 숫자"))
-    check_note("실습 5 D5", "D5에서 조심할 것 한 줄")
     extra = read_summary("results_0.7")
     if extra:
         found["0.7"] = extra
@@ -340,22 +307,6 @@ def lab5():
         precision = ratio(s["correct"], s["correct"] + s["confused"] + s["false"])
         recall = ratio(s["correct"], s["correct"] + s["confused"] + s["missed"])
         print(f"      {t:>9}  {s['correct']:>5} {s['confused']:>5} {s['missed']:>5} {s['false']:>5}  {precision:>6} {recall:>6}")
-
-
-def lab_a1():
-    print("활동 A1")
-    lines = [line.strip() for line in read_text("d4_summary.txt").splitlines() if line.strip()]
-    plain = [i for i, line in enumerate(lines, 1) if not re.search(r"\d", line)]
-    ok = len(lines) >= 3 and not plain
-    if ok:
-        detail = f"{len(lines)}줄"
-    elif not lines:
-        detail = "d4_summary.txt에 세 줄(틀린 검출, 가장 떨어진 실험, 목표 클래스와 SCORE_MIN)을 적는다"
-    elif len(lines) < 3:
-        detail = f"{len(lines)}줄뿐이다. 세 줄을 적는다"
-    else:
-        detail = f"{', '.join(str(i) for i in plain)}번째 줄에 숫자가 없다. 실습에서 센 숫자를 넣는다"
-    check("d4_summary.txt (세 줄, 줄마다 숫자 하나 이상)", ok, detail, "범위 밖" if lines else "없음")
 
 
 EXTRAS = [  # (실습, 만들어지는 파일이나 폴더, 만드는 명령). 「모두 통과」에는 넣지 않는다
@@ -397,6 +348,5 @@ if __name__ == "__main__":
     lab3()
     lab4()
     lab5()
-    lab_a1()
     extras()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")

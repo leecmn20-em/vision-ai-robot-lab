@@ -282,9 +282,6 @@ def lab5_real(log):
     check("run_log.csv에 실습실 줄", bool(real), f"완주 {done}회, 멈춤 {len(stops)}회{names}" if real else "python 2_run_all.py real 을 먼저 실행한다 (실습 3). 연습 줄은 세지 않는다")
     rerun = [r for r in real if r.get("결과") == "완주" and hhmm(r, "시각") >= PRACTICE5_START]
     check(f"실습 5의 real 재실행 완주 줄 (시각 {PRACTICE5_START} 이후)", bool(rerun), how="고친 뒤 python 2_run_all.py real을 한 번 더 실행한다. 경로 표를 읽고 비상정지 옆 사람을 확인한 뒤 Enter")
-    lines = [ln for ln in read_text(CAP / "a1_note.txt").splitlines() if ln.strip()]
-    need = 3 + len(stops)
-    check(f"captures/a1_note.txt ({need}줄 이상)", len(lines) >= need, f"지금 {len(lines)}줄" if lines else f"멈춘 실행마다 원인과 고친 것 한 줄, 그리고 완주 수 · 멈춘 단계 · D9 전에 고칠 점 세 줄을 쓴다 (멈춘 {len(stops)}개)", fail="범위 밖" if lines else "없음")
 
 
 def lab5_chain():
@@ -318,8 +315,28 @@ def main():
     lab5_chain()
 
 
+EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
+    ("실습 1", "captures/do_timeline.png", "python 1a_do_timeline_png.py"),
+    ("실습 1", "captures/wait_sweep.csv", "python 1b_wait_sweep.py"),
+    ("실습 2", "captures/stage_spread.csv", "python 2a_stage_spread.py"),
+    ("실습 3", "captures/do_delay_sweep.csv", "python 3b_do_delay_sweep.py"),
+    ("실습 4", "captures/break_all.csv", "python 4c_break_all.py"),
+    ("실습 4", "captures/failure_table.csv", "python 4b_failure_table.py"),
+    ("실습 5", "captures/throughput.csv", "python 5b_throughput.py"),
+]
+
+
+def extras():
+    """더 해 보는 실습이 만든 파일이 있는지만 보여 준다. 없어도 남은 항목으로 세지 않는다."""
+    print("더 해 보기 (「모두 통과」와 상관없다)")
+    for lab, path, command in EXTRAS:
+        made = Path(path).exists()
+        print(f"  {'있음' if made else '없음'}  {lab} {path}{'' if made else '  ' + command + '로 만든다'}")
+
+
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D8 폴더가 아닙니다. cd code/D8로 옮긴 뒤 다시 실행하세요.")
     main()
+    extras()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")
